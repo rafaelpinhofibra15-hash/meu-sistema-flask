@@ -3120,7 +3120,7 @@ if __name__ == '__main__':
     # Verificar se o banco de dados existe
     if not os.path.exists('database.db'):
         database.init_db()
-    
+
     # Rodar o servidor
     print('=' * 50)
     print('🚀 Sistema iniciado com sucesso!')
@@ -3129,6 +3129,6 @@ if __name__ == '__main__':
     print('=' * 50)
     print('Abra o navegador e faça login.')
     print('=' * 50)
-    
+
     port = int(os.environ.get("PORT", 8000))
-app.run(host="0.0.0.0", port=port)
+    app.run(host="0.0.0.0", port=port)
