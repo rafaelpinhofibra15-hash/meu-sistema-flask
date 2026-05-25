@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Teste de Perfis</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-4">
+        <h2>Teste de Perfis</h2>
+        
+        <div class="mb-3">
+            <label>Selecione um perfil:</label>
+            <select class="form-select">
+                {% for perfil in perfis_disponiveis %}
+                <option value="{{ perfil.slug }}" {% if perfil.slug == perfil_visualizacao %}selected{% endif %}>
+                    {{ perfil.nome }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="mt-4">
+            <h3>Dados recebidos:</h3>
+            <pre>{{ perfis_disponiveis | tojson(indent=2) }}</pre>
+        </div>
+        
+        <div class="mt-4">
+            <h3>Perfil selecionado:</h3>
+            {% set perfil_atual_nome = perfil_visualizacao %}
+            {% for perfil in perfis_disponiveis %}
+                {% if perfil.slug == perfil_visualizacao %}
+                    {% set perfil_atual_nome = perfil.nome %}
+                {% endif %}
+            {% endfor %}
+            <p>Slug: {{ perfil_visualizacao }}</p>
+            <p>Nome: {{ perfil_atual_nome }}</p>
+        </div>
+    </div>
+</body>
+</html>

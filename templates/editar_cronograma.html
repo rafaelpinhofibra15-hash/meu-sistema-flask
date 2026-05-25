@@ -1,0 +1,684 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Cronograma{% endblock %}
+
+{% block extra_css %}
+<style>
+.cronograma-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px;
+    padding: 30px;
+    margin-bottom: 30px;
+}
+
+.tarefa-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom: 15px;
+    border-left: 4px solid var(--cor, #007bff);
+    transition: all 0.3s ease;
+}
+
+.tarefa-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+}
+
+.tarefa-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    margin-bottom: 10px;
+}
+
+.tarefa-tipo {
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 0.75em;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+.tarefa-tipo.atividade {
+    background: rgba(0, 123, 255, 0.1);
+    color: #007bff;
+}
+
+.tarefa-tipo.almoco {
+    background: rgba(25, 135, 84, 0.1);
+    color: #198754;
+}
+
+.tarefa-tipo.intervalo {
+    background: rgba(255, 193, 7, 0.1);
+    color: #ffc107;
+}
+
+.tarefa-tipo.encerramento {
+    background: rgba(220, 53, 69, 0.1);
+    color: #dc3545;
+}
+
+.tarefa-time {
+    color: #6c757d;
+    font-size: 0.85em;
+    font-weight: 500;
+}
+
+.tarefa-title {
+    font-size: 1.1em;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.tarefa-description {
+    color: #495057;
+    margin-bottom: 10px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+.tarefa-meta {
+    display: flex;
+    gap: 15px;
+    font-size: 0.85em;
+    color: #6c757d;
+}
+
+.btn-add-tarefa {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border: none;
+    color: white;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-add-tarefa:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4);
+}
+
+.d-flex.gap-1 {
+    gap: 0.25rem;
+}
+
+.modal-tarefa-form {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.color-picker {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.color-option {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.color-option:hover {
+    transform: scale(1.1);
+}
+
+.color-option.selected {
+    border-color: #333;
+    box-shadow: 0 0 0 2px white, 0 0 0 4px #333;
+}
+
+.timeline-preview {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.timeline-block {
+    background: white;
+    border-radius: 8px;
+    padding: 10px;
+    margin: 5px 0;
+    border-left: 4px solid #007bff;
+    font-size: 0.85em;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="cronograma-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="mb-2">
+                    <i class="fas fa-calendar-alt"></i> Editar Cronograma
+                </h2>
+                <p class="mb-0">{{ cronograma.titulo }}</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{{ url_for('admin_cronogramas') }}" class="btn btn-light">
+                    <i class="fas fa-arrow-left"></i> Voltar
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST">
+        <!-- Informações Básicas -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Informações Básicas</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="titulo" class="form-label">Título *</label>
+                            <input type="text" class="form-control" id="titulo" name="titulo" 
+                                   value="{{ cronograma.titulo }}" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="data_inicio" class="form-label">Data de Início *</label>
+                            <input type="date" class="form-control" id="data_inicio" name="data_inicio" 
+                                   value="{{ cronograma.data_inicio }}" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group mb-3">
+                            <label for="descricao" class="form-label">Descrição</label>
+                            <textarea class="form-control" id="descricao" name="descricao" rows="3">{{ cronograma.descricao or '' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="duracao_total" class="form-label">Duração Total (minutos) *</label>
+                            <input type="number" class="form-control" id="duracao_total" name="duracao_total" 
+                                   value="{{ cronograma.duracao_total }}" required min="1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Permissões -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-users"></i> Quem Pode Visualizar?</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="fas fa-user-tag"></i> Perfis:</label>
+                        <div class="mb-3">
+                            <!-- DEBUG: {{ perfis_list | length }} perfis encontrados -->
+                            {% for perfil in perfis_list %}
+                            <div class="form-check">
+                                <input class="form-check-input perfil-checkbox" type="checkbox" name="perfis" 
+                                       value="{{ perfil }}" id="perfil_{{ perfil }}"
+                                       {% if permissoes | selectattr('perfil', 'equalto', perfil) | list | length > 0 %}checked{% endif %}>
+                                <label class="form-check-label" for="perfil_{{ perfil }}">
+                                    {{ perfil|title }}
+                                </label>
+                            </div>
+                            {% else %}
+                            <p class="text-muted">Nenhum perfil encontrado</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="fas fa-users"></i> Turmas:</label>
+                        <div class="mb-3">
+                            <div id="turmas-container" style="max-height: 200px; overflow-y: auto;">
+                                <p class="text-muted">Selecione um perfil para ver as turmas disponíveis</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tarefas Existentes -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-tasks"></i> Tarefas do Cronograma
+                    <span class="badge bg-light text-dark ms-2">{{ tarefas | length }}</span>
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if tarefas %}
+                    {% for tarefa in tarefas %}
+                    <div class="tarefa-card" style="--cor: {{ tarefa.cor or '#007bff' }}">
+                        <div class="tarefa-header">
+                            <div class="tarefa-tipo {{ tarefa.tipo }}">
+                                {{ tarefa.tipo }}
+                            </div>
+                            <div class="d-flex gap-1">
+                                <a href="{{ url_for('editar_tarefa', tarefa_id=tarefa.id) }}" 
+                                   class="btn btn-sm btn-outline-primary" 
+                                   title="Editar tarefa">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <form method="POST" action="{{ url_for('excluir_tarefa', tarefa_id=tarefa.id) }}" 
+                                      class="d-inline" 
+                                      onsubmit="return confirm('Tem certeza que deseja excluir esta tarefa?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <div class="tarefa-title">{{ tarefa.titulo }}</div>
+                        
+                        {% if tarefa.descricao %}
+                        <div class="tarefa-description">{{ tarefa.descricao|nl2br }}</div>
+                        {% endif %}
+                        
+                        {% if tarefa.descricoes_adicionais %}
+                        <div class="tarefa-descricoes-adicionais mt-2">
+                            {% for desc in tarefa.descricoes_adicionais %}
+                            <div class="tarefa-descricao-adicional mb-2">
+                                <div class="d-flex align-items-start gap-2">
+                                    <span class="badge bg-secondary">{{ loop.index }}</span>
+                                    <div class="flex-grow-1">
+                                        <div class="tarefa-description">{{ desc.descricao|nl2br }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        
+                        <div class="tarefa-meta">
+                            <span class="tarefa-time">
+                                <i class="fas fa-clock"></i> Início: <span class="hora-formatada">{{ tarefa.inicio_em }}</span>
+                            </span>
+                            <span class="tarefa-time">
+                                <i class="fas fa-hourglass-half"></i> Duração: {{ tarefa.duracao }}min
+                            </span>
+                            {% if tarefa.duracao %}
+                            <span class="tarefa-time">
+                                <i class="fas fa-flag-checkered"></i> Término: <span class="hora-termino">{{ tarefa.inicio_em + tarefa.duracao }}</span>
+                            </span>
+                            {% endif %}
+                            <span>
+                                <i class="fas fa-sort"></i> Ordem: {{ tarefa.ordem }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">Nenhuma tarefa cadastrada ainda.</p>
+                {% endif %}
+                
+                <!-- Botão para adicionar tarefa -->
+                <button type="button" class="btn-add-tarefa" data-bs-toggle="modal" data-bs-target="#modalTarefa">
+                    <i class="fas fa-plus"></i> Adicionar Nova Tarefa
+                </button>
+                
+                <!-- Preview da Timeline -->
+                <div class="timeline-preview">
+                    <h6><i class="fas fa-eye"></i> Preview da Timeline</h6>
+                    <div id="timelinePreview">
+                        <!-- Timeline será gerada por JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botões -->
+        <div class="d-flex justify-content-between">
+            <a href="{{ url_for('admin_cronogramas') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Cancelar
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> Salvar Alterações
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Modal de Adicionar Tarefa -->
+<div class="modal fade" id="modalTarefa" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-plus"></i> Adicionar Tarefa
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('criar_tarefa') }}">
+                <div class="modal-body modal-tarefa-form">
+                    <input type="hidden" name="cronograma_id" value="{{ cronograma.id }}">
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label for="tarefa_titulo">Título *</label>
+                                <input type="text" class="form-control" id="tarefa_titulo" name="titulo" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label for="tarefa_tipo">Tipo *</label>
+                                <select class="form-select" id="tarefa_tipo" name="tipo" required>
+                                    <option value="atividade">Atividade</option>
+                                    <option value="almoco">Almoço</option>
+                                    <option value="intervalo">Intervalo</option>
+                                    <option value="encerramento">Encerramento</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group mb-3">
+                                <label for="tarefa_descricao">Descrição</label>
+                                <textarea class="form-control" id="tarefa_descricao" name="descricao" rows="3"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="form-group mb-3">
+                                <label for="tarefa_ordem">Ordem</label>
+                                <input type="number" class="form-control" id="tarefa_ordem" name="ordem" value="0">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group mb-3">
+                                <label for="tarefa_hora_inicio">Hora Início *</label>
+                                <input type="time" class="form-control" id="tarefa_hora_inicio" name="hora_inicio" required>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group mb-3">
+                                <label for="tarefa_hora_termino">Hora Término *</label>
+                                <input type="time" class="form-control" id="tarefa_hora_termino" name="hora_termino" required>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group mb-3">
+                                <label for="tarefa_duracao_calculada">Duração (min)</label>
+                                <input type="text" class="form-control" id="tarefa_duracao_calculada" readonly placeholder="Calculado automaticamente">
+                                <input type="hidden" id="tarefa_duracao" name="duracao">
+                                <input type="hidden" id="tarefa_inicio_em" name="inicio_em">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group mb-3">
+                                <label>Cor</label>
+                                <div class="color-picker">
+                                    <div class="color-option selected" style="background: #007bff" data-color="#007bff"></div>
+                                    <div class="color-option" style="background: #28a745" data-color="#28a745"></div>
+                                    <div class="color-option" style="background: #ffc107" data-color="#ffc107"></div>
+                                    <div class="color-option" style="background: #dc3545" data-color="#dc3545"></div>
+                                    <div class="color-option" style="background: #6f42c1" data-color="#6f42c1"></div>
+                                    <div class="color-option" style="background: #fd7e14" data-color="#fd7e14"></div>
+                                </div>
+                                <input type="hidden" id="tarefa_cor" name="cor" value="#007bff">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Adicionar Tarefa
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Calcular duração e inicio_em automaticamente
+function calcularDuracao() {
+    const horaInicio = document.getElementById('tarefa_hora_inicio').value;
+    const horaTermino = document.getElementById('tarefa_hora_termino').value;
+    const duracaoCalculada = document.getElementById('tarefa_duracao_calculada');
+    const duracaoHidden = document.getElementById('tarefa_duracao');
+    const inicioEmHidden = document.getElementById('tarefa_inicio_em');
+    
+    if (horaInicio && horaTermino) {
+        const inicio = new Date(`2000-01-01T${horaInicio}`);
+        const termino = new Date(`2000-01-01T${horaTermino}`);
+        
+        if (termino > inicio) {
+            const diff = termino - inicio;
+            const minutos = Math.floor(diff / 60000);
+            duracaoCalculada.value = minutos;
+            duracaoHidden.value = minutos;
+            
+            // Calcular inicio_em em minutos desde a meia-noite
+            const [horas, mins] = horaInicio.split(':').map(Number);
+            const inicioEmMinutos = (horas * 60) + mins;
+            inicioEmHidden.value = inicioEmMinutos;
+        } else {
+            duracaoCalculada.value = 'Inválido';
+            duracaoHidden.value = '';
+            inicioEmHidden.value = '';
+        }
+    } else {
+        duracaoCalculada.value = '';
+        duracaoHidden.value = '';
+        inicioEmHidden.value = '';
+    }
+}
+
+// Adicionar event listeners
+document.getElementById('tarefa_hora_inicio').addEventListener('change', calcularDuracao);
+document.getElementById('tarefa_hora_termino').addEventListener('change', calcularDuracao);
+
+// Formatar horas existentes
+function formatarMinutosParaHora(minutos) {
+    const horas = Math.floor(minutos / 60);
+    const mins = minutos % 60;
+    return `${horas.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+}
+
+// Formatar horas na exibição das tarefas
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.hora-formatada').forEach(element => {
+        const minutos = parseInt(element.textContent);
+        element.textContent = formatarMinutosParaHora(minutos);
+    });
+    
+    document.querySelectorAll('.hora-termino').forEach(element => {
+        const minutos = parseInt(element.textContent);
+        element.textContent = formatarMinutosParaHora(minutos);
+    });
+});
+
+// Color picker
+document.querySelectorAll('.color-option').forEach(option => {
+    option.addEventListener('click', function() {
+        document.querySelectorAll('.color-option').forEach(opt => opt.classList.remove('selected'));
+        this.classList.add('selected');
+        document.getElementById('tarefa_cor').value = this.dataset.color;
+    });
+});
+
+// Timeline preview
+function updateTimelinePreview() {
+    const tarefas = {{ tarefas | tojson | safe }};
+    const preview = document.getElementById('timelinePreview');
+    
+    if (tarefas.length === 0) {
+        preview.innerHTML = '<p class="text-muted">Nenhuma tarefa para exibir</p>';
+        return;
+    }
+    
+    let html = '';
+    tarefas.sort((a, b) => a.inicio_em - b.inicio_em);
+    
+    tarefas.forEach(tarefa => {
+        const startTime = formatTime(tarefa.inicio_em);
+        const endTime = formatTime(tarefa.inicio_em + tarefa.duracao);
+        
+        html += `
+            <div class="timeline-block" style="border-left-color: ${tarefa.cor || '#007bff'}">
+                <strong>${tarefa.titulo}</strong><br>
+                <small>${startTime} - ${endTime} (${tarefa.duracao}min)</small>
+            </div>
+        `;
+    });
+    
+    preview.innerHTML = html;
+}
+
+function formatTime(minutes) {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+}
+
+// Inicializar
+document.addEventListener('DOMContentLoaded', function() {
+    updateTimelinePreview();
+    
+    // Sistema dinâmico de turmas por perfil
+    const turmasPorPerfil = {{ turmas_por_perfil | tojson | safe }};
+    const permissoesSelecionadas = {{ permissoes | tojson | safe }};
+    
+    document.querySelectorAll('.perfil-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            atualizarTurmas(this.checked, this.value, turmasPorPerfil, permissoesSelecionadas);
+        });
+    });
+    
+    // Carregar turmas dos perfis já selecionados
+    document.querySelectorAll('.perfil-checkbox:checked').forEach(checkbox => {
+        atualizarTurmas(true, checkbox.value, turmasPorPerfil, permissoesSelecionadas);
+    });
+});
+
+function atualizarTurmas(checked, perfil, turmasPorPerfil, permissoesSelecionadas) {
+    const container = document.getElementById('turmas-container');
+    
+    if (!checked) {
+        // Remover turmas deste perfil
+        container.querySelectorAll(`[data-perfil="${perfil}"]`).forEach(el => el.remove());
+        
+        // Se não há mais perfis selecionados, mostrar mensagem
+        if (document.querySelectorAll('.perfil-checkbox:checked').length === 0) {
+            container.innerHTML = '<p class="text-muted">Selecione um perfil para ver as turmas disponíveis</p>';
+        }
+        return;
+    }
+    
+    // Remover mensagem inicial se existir
+    const msgInicial = container.querySelector('.text-muted');
+    if (msgInicial) {
+        msgInicial.remove();
+    }
+    
+    // Adicionar opção "Todas as turmas (atuais e futuras)" - MARCADA POR PADRÃO
+    if (!container.querySelector(`[data-turma="todas_${perfil}"]`)) {
+        const divTodas = document.createElement('div');
+        divTodas.className = 'form-check border-bottom pb-2 mb-2';
+        divTodas.setAttribute('data-perfil', perfil);
+        divTodas.setAttribute('data-turma', `todas_${perfil}`);
+        divTodas.setAttribute('data-todas', 'true');
+        
+        // Verificar se "todas" está nas permissões (ou marcar por padrão)
+        const isChecked = !permissoesSelecionadas.some(p => p.perfil.startsWith('EXCLUIR_')) || 
+                         permissoesSelecionadas.some(p => p.perfil === `todas_${perfil}`);
+        
+        divTodas.innerHTML = `
+            <input class="form-check-input todas-turmas-checkbox" type="checkbox" 
+                   name="turmas" value="todas_${perfil}" 
+                   id="turma_todas_${perfil}" checked
+                   data-perfil="${perfil}">
+            <label class="form-check-label fw-bold text-primary" for="turma_todas_${perfil}">
+                <i class="fas fa-users"></i> Todas as turmas ${perfil.charAt(0).toUpperCase() + perfil.slice(1)} (atuais e futuras)
+            </label>
+            <small class="text-muted d-block">Inclui automaticamente todas as turmas atuais e futuras deste perfil</small>
+        `;
+        
+        container.appendChild(divTodas);
+        
+        // Adicionar event listener para "Todas as turmas"
+        divTodas.querySelector('.todas-turmas-checkbox').addEventListener('change', function() {
+            toggleTurmasDoPerfil(perfil, this.checked);
+        });
+    }
+    
+    // Adicionar turmas específicas (para desmarcar individualmente)
+    const turmasDoPerfil = turmasPorPerfil[perfil] || [];
+    
+    turmasDoPerfil.forEach(turma => {
+        // Verificar se já existe
+        if (!container.querySelector(`[data-turma="${turma.replace(/[^a-zA-Z0-9]/g, '_')}"]`)) {
+            const div = document.createElement('div');
+            div.className = 'form-check ms-3';
+            div.setAttribute('data-perfil', perfil);
+            div.setAttribute('data-turma', turma.replace(/[^a-zA-Z0-9]/g, '_'));
+            div.setAttribute('data-especifica', 'true');
+            
+            // Verificar se está explicitamente excluída nas permissões
+            const isExcluida = permissoesSelecionadas.some(p => p.perfil === `EXCLUIR_${turma}`);
+            
+            div.innerHTML = `
+                <input class="form-check-input turma-especifica-checkbox" type="checkbox" 
+                       name="turmas_excluir" value="EXCLUIR_${turma}" 
+                       id="turma_${turma.replace(/[^a-zA-Z0-9]/g, '_')}"
+                       ${isExcluida ? 'checked' : ''}
+                       data-perfil="${perfil}">
+                <label class="form-check-label text-muted" for="turma_${turma.replace(/[^a-zA-Z0-9]/g, '_')}">
+                    <i class="fas fa-minus-circle"></i> Excluir: ${turma}
+                </label>
+            `;
+            
+            container.appendChild(div);
+        }
+    });
+}
+
+function toggleTurmasDoPerfil(perfil, marcarTodas) {
+    const container = document.getElementById('turmas-container');
+    const turmasEspecificas = container.querySelectorAll(`[data-perfil="${perfil}"][data-especifica="true"]`);
+    
+    turmasEspecificas.forEach(turmaDiv => {
+        const checkbox = turmaDiv.querySelector('.turma-especifica-checkbox');
+        if (marcarTodas) {
+            // Se marcar "todas", desmarcar todas as exclusões
+            checkbox.checked = false;
+        }
+        // Se desmarcar "todas", mantém as exclusões individuais como estão
+    });
+}
+
+// Atualizar preview quando modal fechar
+document.getElementById('modalTarefa').addEventListener('hidden.bs.modal', function() {
+    // Recarregar página para mostrar nova tarefa
+    setTimeout(() => location.reload(), 500);
+});
+</script>
+{% endblock %}

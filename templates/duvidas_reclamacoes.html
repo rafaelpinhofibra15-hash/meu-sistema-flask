@@ -1,0 +1,485 @@
+{% extends "base.html" %}
+
+{% block title %}Dúvidas e Reclamações{% endblock %}
+
+{% block extra_css %}
+<style>
+.duvida-card {
+    border-left: 4px solid #007bff;
+    background: #f8f9fa;
+    color: #212529 !important;
+    margin-bottom: 15px;
+    transition: all 0.3s ease;
+}
+.duvida-card * {
+    color: #212529 !important;
+}
+.duvida-card .badge {
+    color: white !important;
+}
+.duvida-card .btn {
+    color: inherit !important;
+}
+.duvida-card .btn-outline-danger {
+    color: #dc3545 !important;
+}
+.duvida-card .text-muted {
+    color: #6c757d !important;
+}
+.duvida-card .alert-success {
+    color: #0f5132 !important;
+}
+.duvida-card .alert-success * {
+    color: #0f5132 !important;
+}
+.duvida-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.duvida-card.respondida {
+    border-left-color: #28a745;
+}
+.status-badge {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+}
+.form-section {
+    background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+    border: 2px solid #90caf9;
+}
+.form-section-novo {
+    background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%) !important;
+    border: 2px solid #81c784 !important;
+}
+.topico-card {
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    background: #f8f9fa;
+}
+.topico-obrigatorio .form-label::after {
+    content: " *";
+    color: #dc3545;
+}
+.btn-atendimento {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    color: white;
+    padding: 12px 30px;
+    border-radius: 25px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+.btn-atendimento:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    color: white;
+}
+.nav-pills .nav-link {
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-weight: 500;
+    color: #495057 !important;
+    background: #f8f9fa;
+    margin-right: 6px;
+    font-size: 0.9rem;
+}
+.nav-pills .nav-link.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white !important;
+}
+.nav-pills .nav-link:hover {
+    background: #e9ecef;
+    color: #212529 !important;
+}
+/* Estilos para mobile - mais compactos */
+@media (max-width: 768px) {
+    .container {
+        padding: 10px !important;
+    }
+    .form-section {
+        margin-bottom: 15px;
+    }
+    .form-section .card-body {
+        padding: 15px !important;
+    }
+    .card-title {
+        font-size: 1.1rem;
+        margin-bottom: 15px !important;
+    }
+    .nav-pills .nav-link {
+        padding: 8px 12px;
+        font-size: 0.85rem;
+        margin-right: 4px;
+    }
+    .duvida-card {
+        margin-bottom: 10px;
+    }
+    .duvida-card .card-body {
+        padding: 12px !important;
+    }
+    .duvida-card h6 {
+        font-size: 0.95rem;
+    }
+    .status-badge {
+        font-size: 0.75rem;
+    }
+    .order-btn {
+        padding: 4px 8px;
+        font-size: 0.75rem;
+    }
+    h2 {
+        font-size: 1.3rem;
+    }
+    .d-flex.justify-content-between.align-items-center {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 10px;
+    }
+    .btn-group {
+        width: 100%;
+    }
+    .btn-group .btn {
+        flex: 1;
+    }
+    .empty-state {
+        padding: 20px;
+    }
+    .empty-state i {
+        font-size: 2rem;
+    }
+}
+.empty-state {
+    text-align: center;
+    padding: 40px;
+    color: #6c757d;
+}
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    color: #dee2e6;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+            <div class="col-12">
+                <h2 class="mb-3">
+                    <i class="fas fa-comments text-primary"></i> Dúvidas e Reclamações
+                </h2>
+                <p class="text-muted mb-0 small">Envie suas dúvidas e reclamações para nossa equipe</p>
+            </div>
+    </div>
+
+    <div class="row">
+        <!-- Formulário de Nova Dúvida/Reclamação -->
+        <div class="col-lg-6 mb-3">
+            <div class="form-section form-section-novo">
+                <div class="card-body">
+                    <h5 class="card-title mb-4">
+                        <i class="fas fa-plus-circle text-success"></i> Nova Dúvida/Reclamação
+                    </h5>
+                    
+                    <form method="POST" action="{{ url_for('enviar_duvida_reclamacao') }}" id="duvidaForm">
+                        <!-- ETAPA 1: Categoria -->
+                        <div class="form-group mb-3">
+                            <label for="categoria_id" class="form-label">
+                                <i class="fas fa-folder"></i> 1. Escolha a Categoria
+                            </label>
+                            <select class="form-select" id="categoria_id" name="categoria_id" required>
+                                <option value="">Selecione uma categoria...</option>
+                                {% for categoria in categorias %}
+                                <option value="{{ categoria.id }}">{{ categoria.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- ETAPA 2: Tópico (aparece após escolher categoria) -->
+                        <div class="form-group mb-3" id="topicoSelectGroup" style="display: none;">
+                            <label for="topico_id" class="form-label">
+                                <i class="fas fa-list"></i> 2. Escolha o Tópico
+                            </label>
+                            <select class="form-select" id="topico_id" name="topico_id" required>
+                                <option value="">Selecione um tópico...</option>
+                            </select>
+                        </div>
+
+                        <!-- ETAPA 3: Campo para preencher (aparece após escolher tópico) -->
+                        <div id="campoContainer" style="display: none;">
+                            <div class="form-group mb-4">
+                                <label id="campoLabel" class="form-label">
+                                    <i class="fas fa-edit"></i> 3. Preencha
+                                </label>
+                                <div id="campoInputContainer">
+                                    <!-- Campo dinâmico aparece aqui -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-atendimento" disabled id="submitBtn">
+                                <i class="fas fa-paper-plane"></i> Enviar Dúvida/Reclamação
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Histórico de Dúvidas/Reclamações -->
+        <div class="col-lg-6">
+            <div class="form-section">
+                <div class="card-body">
+                    <!-- Abas de Tipo -->
+                    <ul class="nav nav-pills mb-3">
+                        <li class="nav-item">
+                            <a class="nav-link {{ 'active' if tipo_filtro == 'todos' else '' }}" 
+                               href="{{ url_for('duvidas_reclamacoes', tipo='todos', order=order) }}">
+                                <i class="fas fa-list"></i> Todos
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ 'active' if tipo_filtro == 'duvida' else '' }}" 
+                               href="{{ url_for('duvidas_reclamacoes', tipo='duvida', order=order) }}">
+                                <i class="fas fa-question-circle"></i> Dúvidas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ 'active' if tipo_filtro == 'reclamacao' else '' }}" 
+                               href="{{ url_for('duvidas_reclamacoes', tipo='reclamacao', order=order) }}">
+                                <i class="fas fa-exclamation-triangle"></i> Reclamações
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-history text-info"></i> Minhas Solicitações
+                        </h5>
+                        <div class="btn-group" role="group">
+                            <a href="{{ url_for('duvidas_reclamacoes', tipo=tipo_filtro, order='desc') }}" 
+                               class="btn btn-sm btn-outline-primary order-btn {{ 'active' if order == 'desc' else '' }}">
+                                <i class="fas fa-sort-amount-down"></i> Mais Novo
+                            </a>
+                            <a href="{{ url_for('duvidas_reclamacoes', tipo=tipo_filtro, order='asc') }}" 
+                               class="btn btn-sm btn-outline-primary order-btn {{ 'active' if order == 'asc' else '' }}">
+                                <i class="fas fa-sort-amount-up"></i> Mais Antigo
+                            </a>
+                        </div>
+                    </div>
+
+                    {% if minhas_duvidas %}
+                        {% for duvida in minhas_duvidas %}
+                        <div class="duvida-card {{ 'respondida' if duvida.respondida else '' }}">
+                            <div class="card-body" style="color: #212529 !important;">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h6 class="card-title mb-0">
+                                        <i class="fas fa-tag text-secondary"></i> {{ duvida.categoria_nome }}
+                                    </h6>
+                                    <span class="status-badge badge {{ 'bg-success' if duvida.respondida else 'bg-warning' }}">
+                                        {{ 'Respondida' if duvida.respondida else 'Aguardando' }}
+                                    </span>
+                                </div>
+                                
+                                <div class="small text-muted mb-2">
+                                    <i class="fas fa-calendar"></i> {{ duvida.data_criacao[:10]|format_date_br }}
+                                    <span class="ms-3">
+                                        <i class="fas fa-users"></i> Turma: {{ user.turma }}
+                                    </span>
+                                </div>
+
+                                {% if duvida.respondida %}
+                                <div class="alert alert-success mt-3 mb-0">
+                                    <h6><i class="fas fa-reply"></i> Resposta:</h6>
+                                    <p class="mb-0">{{ duvida.resposta }}</p>
+                                    <small class="text-muted">
+                                        Respondida em: {{ duvida.data_resposta[:10]|format_date_br }}
+                                    </small>
+                                </div>
+                                {% else %}
+                                <div class="alert alert-info mt-3 mb-0">
+                                    <i class="fas fa-clock"></i> Sua solicitação está sendo analisada pela equipe.
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <h5>Nenhuma solicitação encontrada</h5>
+                        <p>Você ainda não enviou nenhuma dúvida ou reclamação.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para loading -->
+<div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Carregando...</span>
+                </div>
+                <p>Enviando sua solicitação...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const categoriaSelect = document.getElementById('categoria_id');
+    const topicoSelect = document.getElementById('topico_id');
+    const topicoSelectGroup = document.getElementById('topicoSelectGroup');
+    const campoContainer = document.getElementById('campoContainer');
+    const campoLabel = document.getElementById('campoLabel');
+    const campoInputContainer = document.getElementById('campoInputContainer');
+    const submitBtn = document.getElementById('submitBtn');
+    const duvidaForm = document.getElementById('duvidaForm');
+    
+    let topicosData = {}; // Guardar dados dos tópicos
+
+    // ETAPA 1: Quando escolher categoria
+    categoriaSelect.addEventListener('change', function() {
+        const categoriaId = this.value;
+        
+        // Reset
+        topicoSelect.innerHTML = '<option value="">Selecione um tópico...</option>';
+        campoContainer.style.display = 'none';
+        campoInputContainer.innerHTML = '';
+        submitBtn.disabled = true;
+        topicosData = {};
+        
+        if (!categoriaId) {
+            topicoSelectGroup.style.display = 'none';
+            return;
+        }
+
+        // Mostrar loading no select de tópicos
+        topicoSelect.innerHTML = '<option value="">Carregando tópicos...</option>';
+        topicoSelectGroup.style.display = 'block';
+
+        // Buscar tópicos da categoria
+        fetch(`/api/topicos/${categoriaId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.topicos.length > 0) {
+                    topicoSelect.innerHTML = '<option value="">Selecione um tópico...</option>';
+                    data.topicos.forEach(topico => {
+                        topicosData[topico.id] = topico;
+                        const option = document.createElement('option');
+                        option.value = topico.id;
+                        option.textContent = topico.titulo;
+                        topicoSelect.appendChild(option);
+                    });
+                } else {
+                    topicoSelect.innerHTML = '<option value="">Nenhum tópico disponível</option>';
+                }
+            })
+            .catch(error => {
+                console.error('Erro:', error);
+                topicoSelect.innerHTML = '<option value="">Erro ao carregar</option>';
+            });
+    });
+
+    // ETAPA 2: Quando escolher tópico
+    topicoSelect.addEventListener('change', function() {
+        const topicoId = this.value;
+        
+        if (!topicoId || !topicosData[topicoId]) {
+            campoContainer.style.display = 'none';
+            submitBtn.disabled = true;
+            return;
+        }
+
+        const topico = topicosData[topicoId];
+        
+        // Mostrar container do campo
+        campoContainer.style.display = 'block';
+        campoLabel.innerHTML = `<i class="fas fa-edit"></i> 3. ${topico.titulo}`;
+        
+        // Gerar campo baseado no tipo
+        let campoHTML = '';
+        const obrigatorioAttr = topico.obrigatorio ? 'required' : '';
+        
+        if (topico.tipo === 'texto') {
+            campoHTML = `
+                <textarea class="form-control" 
+                          name="resposta" 
+                          rows="4" 
+                          placeholder="Digite sua resposta aqui..."
+                          ${obrigatorioAttr}></textarea>
+            `;
+        } else if (topico.tipo === 'alternativa' && topico.opcoes) {
+            const opcoes = topico.opcoes.split(',').map(op => op.trim());
+            campoHTML = '<div class="form-group">';
+            opcoes.forEach((opcao, index) => {
+                campoHTML += `
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" 
+                               name="resposta" 
+                               id="opcao_${index}" 
+                               value="${opcao}" 
+                               ${obrigatorioAttr}>
+                        <label class="form-check-label" for="opcao_${index}">
+                            ${opcao}
+                        </label>
+                    </div>
+                `;
+            });
+            campoHTML += '</div>';
+        } else if (topico.tipo === 'combinado' && topico.opcoes) {
+            const opcoes = topico.opcoes.split(',').map(op => op.trim());
+            campoHTML = '<div class="form-group mb-3">';
+            opcoes.forEach((opcao, index) => {
+                campoHTML += `
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" 
+                               name="resposta_opcao" 
+                               id="opcao_${index}" 
+                               value="${opcao}" 
+                               ${obrigatorioAttr}>
+                        <label class="form-check-label" for="opcao_${index}">
+                            ${opcao}
+                        </label>
+                    </div>
+                `;
+            });
+            campoHTML += '</div>';
+            campoHTML += `
+                <div class="form-group">
+                    <label class="form-label">Comentários adicionais:</label>
+                    <textarea class="form-control" 
+                              name="resposta_texto" 
+                              rows="3" 
+                              placeholder="Descreva detalhes adicionais (opcional)"></textarea>
+                </div>
+            `;
+        }
+        
+        campoInputContainer.innerHTML = campoHTML;
+        submitBtn.disabled = false;
+    });
+
+    // Submit do formulário
+    duvidaForm.addEventListener('submit', function(e) {
+        const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+        loadingModal.show();
+    });
+});
+</script>
+{% endblock %}

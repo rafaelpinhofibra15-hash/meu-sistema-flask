@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Relatório de Quiz{% endblock %}
+
+{% block extra_css %}
+<style>
+.pergunta-stats {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+.resposta-item {
+    border-left: 4px solid #28a745;
+    background: #fff;
+    margin-bottom: 10px;
+    padding: 15px;
+    border-radius: 0 8px 8px 0;
+}
+.opcao-bar {
+    background: #e9ecef;
+    border-radius: 10px;
+    height: 30px;
+    margin: 5px 0;
+    overflow: hidden;
+}
+.opcao-progress {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    height: 100%;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    color: white;
+    font-size: 0.85rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="mb-4">
+        <h2 class="mb-1">
+            <i class="fas fa-chart-pie text-info"></i> Relatório de Quiz
+        </h2>
+        <p class="text-muted">{{ conteudo.titulo }}</p>
+    </div>
+
+    <!-- Resumo -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-primary">{{ respostas|map(attribute='usuario_id')|unique|list|length }}</h3>
+                    <p class="text-muted mb-0">Usuários Responderam</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-info">{{ respostas|length }}</h3>
+                    <p class="text-muted mb-0">Total de Respostas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-success">{{ perguntas|length }}</h3>
+                    <p class="text-muted mb-0">Total de Perguntas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estatísticas por Pergunta -->
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Estatísticas por Pergunta</h5>
+        </div>
+        <div class="card-body">
+            {% for pergunta in perguntas %}
+            <div class="pergunta-stats">
+                <h6 class="mb-3"><i class="fas fa-question-circle"></i> {{ pergunta.pergunta }}</h6>
+                
+                {% set respostas_pergunta = respostas|selectattr('pergunta_id', 'equalto', pergunta.id)|list %}
+                {% set total_respostas = respostas_pergunta|length %}
+                
+                {% if total_respostas > 0 %}
+                    {% for opcao in pergunta.opcoes %}
+                        {% set count = respostas_pergunta|selectattr('opcao_id', 'equalto', opcao.id)|list|length %}
+                        {% set percentual = (count / total_respostas * 100)|int %}
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span>{{ opcao.opcao }}</span>
+                                <span>{{ count }} ({{ percentual }}%)</span>
+                            </div>
+                            <div class="opcao-bar">
+                                <div class="opcao-progress" style="width: {{ percentual }}%">
+                                    {% if percentual > 10 %}{{ percentual }}%{% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">Nenhuma resposta para esta pergunta ainda.</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Respostas Detalhadas -->
+    <div class="card">
+        <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list"></i> Respostas Detalhadas</h5>
+            <a href="{{ url_for('relatorios_conteudos') }}" class="btn btn-light btn-sm">
+                <i class="fas fa-arrow-left"></i> Voltar
+            </a>
+        </div>
+        <div class="card-body">
+            {% if respostas %}
+                {% for resposta in respostas %}
+                <div class="resposta-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">
+                                <i class="fas fa-user"></i> {{ resposta.nome_completo }}
+                            </h6>
+                            <div class="small text-muted">
+                                {{ resposta.login }} - {{ resposta.turma }}
+                            </div>
+                            <div class="mt-2">
+                                <strong>Pergunta:</strong> {{ resposta.pergunta }}
+                            </div>
+                            <div class="mt-1">
+                                <strong>Resposta:</strong> 
+                                <span class="badge bg-primary">{{ resposta.opcao_texto or resposta.resposta_dada }}</span>
+                            </div>
+                        </div>
+                        <div class="text-end small text-muted">
+                            {{ resposta.data_hora[:19]|replace('T', ' ')|replace('-', '/') }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">Nenhuma resposta ainda</h5>
+                    <p class="text-muted">Aguarde os usuários responderem ao quiz.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

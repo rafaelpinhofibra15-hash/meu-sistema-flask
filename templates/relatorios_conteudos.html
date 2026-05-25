@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Relatórios de Interações{% endblock %}
+
+{% block extra_css %}
+<style>
+.filtros-card {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+.interacao-item {
+    border-left: 4px solid #667eea;
+    background: #fff;
+    margin-bottom: 10px;
+    padding: 15px;
+    border-radius: 0 8px 8px 0;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+.interacao-item.visualizou { border-left-color: #17a2b8; }
+.interacao-item.avancou { border-left-color: #ffc107; }
+.interacao-item.concluiu { border-left-color: #28a745; }
+.interacao-item.respondeu { border-left-color: #dc3545; }
+.tipo-badge {
+    font-size: 0.75rem;
+}
+.stats-card {
+    text-align: center;
+    padding: 15px;
+}
+.stats-number {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #667eea;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="mb-4">
+        <h2 class="mb-1">
+            <i class="fas fa-chart-line text-primary"></i> Relatórios de Interações
+        </h2>
+        <p class="text-muted">Visualize quem interagiu com os conteúdos e quizzes</p>
+    </div>
+
+    <!-- Estatísticas -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="stats-number">{{ interacoes|length }}</div>
+                <p class="text-muted mb-0">Total de Interações</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="stats-number text-success">{{ interacoes|selectattr('tipo_acao', 'equalto', 'concluiu')|list|length }}</div>
+                <p class="text-muted mb-0">Concluídos</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="stats-number text-info">{{ interacoes|selectattr('tipo_acao', 'equalto', 'visualizou')|list|length }}</div>
+                <p class="text-muted mb-0">Visualizações</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="stats-number text-danger">{{ interacoes|selectattr('tipo_acao', 'equalto', 'respondeu')|list|length }}</div>
+                <p class="text-muted mb-0">Respostas</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card filtros-card mb-4">
+        <h5 class="mb-3"><i class="fas fa-filter"></i> Filtros</h5>
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Conteúdo</label>
+                <select name="conteudo_id" class="form-select">
+                    <option value="">Todos</option>
+                    {% for conteudo in conteudos %}
+                    <option value="{{ conteudo.id }}" {% if conteudo_id == conteudo.id %}selected{% endif %}>
+                        {{ conteudo.titulo }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Usuário</label>
+                <select name="usuario_id" class="form-select">
+                    <option value="">Todos</option>
+                    {% for usuario in usuarios %}
+                    <option value="{{ usuario.id }}" {% if usuario_id == usuario.id %}selected{% endif %}>
+                        {{ usuario.nome_completo }} ({{ usuario.login }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Tipo de Ação</label>
+                <select name="tipo_acao" class="form-select">
+                    <option value="">Todas</option>
+                    <option value="visualizou" {% if tipo_acao == 'visualizou' %}selected{% endif %}>Visualizou</option>
+                    <option value="avancou" {% if tipo_acao == 'avancou' %}selected{% endif %}>Avançou</option>
+                    <option value="concluiu" {% if tipo_acao == 'concluiu' %}selected{% endif %}>Concluiu</option>
+                    <option value="respondeu" {% if tipo_acao == 'respondeu' %}selected{% endif %}>Respondeu</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search"></i> Filtrar
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Lista de Interações -->
+    <div class="card">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list"></i> Interações Registradas</h5>
+            <a href="{{ url_for('admin_conteudos') }}" class="btn btn-light btn-sm">
+                <i class="fas fa-arrow-left"></i> Voltar
+            </a>
+        </div>
+        <div class="card-body">
+            {% if interacoes %}
+                {% for interacao in interacoes %}
+                <div class="interacao-item {{ interacao.tipo_acao }}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">
+                                {% if interacao.conteudo_tipo == 'texto' %}
+                                    <i class="fas fa-file-alt text-success"></i>
+                                {% else %}
+                                    <i class="fas fa-question-circle text-info"></i>
+                                {% endif %}
+                                {{ interacao.conteudo_titulo }}
+                            </h6>
+                            <div class="small text-muted">
+                                <i class="fas fa-user"></i> {{ interacao.nome_completo }} ({{ interacao.login }}) - {{ interacao.turma }}
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge tipo-badge bg-{{ 'info' if interacao.tipo_acao == 'visualizou' else 'warning' if interacao.tipo_acao == 'avancou' else 'success' if interacao.tipo_acao == 'concluiu' else 'danger' }}">
+                                {{ interacao.tipo_acao|title }}
+                            </span>
+                            <div class="small text-muted mt-1">
+                                {{ interacao.data_hora[:19]|replace('T', ' ')|replace('-', '/') }}
+                            </div>
+                        </div>
+                    </div>
+                    {% if interacao.resposta_dada %}
+                    <div class="mt-2 p-2 bg-light rounded">
+                        <small class="text-muted">Resposta:</small>
+                        <div>{{ interacao.resposta_dada }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">Nenhuma interação encontrada</h5>
+                    <p class="text-muted">Ajuste os filtros ou aguarde usuários interagirem com os conteúdos.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

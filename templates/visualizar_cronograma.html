@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+
+{% block title %}{{ cronograma.titulo }} - Cronograma{% endblock %}
+
+{% block extra_css %}
+<style>
+.timeline-container {
+    position: relative;
+    padding: 20px 0;
+}
+
+.timeline-line {
+    position: absolute;
+    left: 30px;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: linear-gradient(to bottom, #007bff, #28a745);
+}
+
+.timeline-item {
+    position: relative;
+    padding-left: 70px;
+    margin-bottom: 30px;
+}
+
+.timeline-dot {
+    position: absolute;
+    left: 20px;
+    top: 10px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #007bff;
+    border: 4px solid white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.timeline-dot.concluida {
+    background: #28a745;
+}
+
+.timeline-dot.almoco {
+    background: #198754;
+}
+
+.timeline-dot.intervalo {
+    background: #ffc107;
+}
+
+.timeline-dot.encerramento {
+    background: #dc3545;
+}
+
+.timeline-content {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    border-left: 4px solid #007bff;
+    transition: all 0.3s ease;
+}
+
+.timeline-content.concluida {
+    border-left-color: #28a745;
+    background: linear-gradient(to right, rgba(40, 167, 69, 0.05), transparent);
+}
+
+.timeline-content.almoco {
+    border-left-color: #198754;
+    background: linear-gradient(to right, rgba(25, 135, 84, 0.05), transparent);
+}
+
+.timeline-content.intervalo {
+    border-left-color: #ffc107;
+    background: linear-gradient(to right, rgba(255, 193, 7, 0.05), transparent);
+}
+
+.timeline-content.encerramento {
+    border-left-color: #dc3545;
+    background: linear-gradient(to right, rgba(220, 53, 69, 0.05), transparent);
+}
+
+.timeline-time {
+    font-weight: bold;
+    color: #007bff;
+    margin-bottom: 5px;
+}
+
+.timeline-duration {
+    font-size: 0.9em;
+    color: #6c757d;
+    margin-bottom: 10px;
+}
+
+.timeline-title {
+    font-size: 1.1em;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.timeline-description {
+    color: #495057;
+    margin-bottom: 15px;
+}
+
+.timeline-descricoes-adicionais {
+    margin-top: 10px;
+    margin-bottom: 15px;
+}
+
+.timeline-descricao-adicional {
+    background: rgba(0, 123, 255, 0.05);
+    border-left: 3px solid #007bff;
+    padding: 10px 15px;
+    margin-bottom: 8px;
+    border-radius: 0 8px 8px 0;
+}
+
+.timeline-descricao-adicional .badge {
+    font-size: 0.75em;
+    margin-right: 8px;
+}
+
+.timeline-descricao-adicional .descricao-texto {
+    color: #495057;
+    font-size: 0.95em;
+}
+
+.btn-concluir {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    border: none;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.9em;
+    transition: all 0.3s ease;
+}
+
+.btn-concluir:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+}
+
+.btn-concluir.concluida {
+    background: linear-gradient(135deg, #6c757d, #495057);
+    cursor: default;
+}
+
+.concluida-badge {
+    background: #28a745;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 0.8em;
+    font-weight: bold;
+}
+
+.progress-info {
+    background: rgba(40, 167, 69, 0.1);
+    border: 1px solid rgba(40, 167, 69, 0.3);
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 10px;
+    font-size: 0.9em;
+    color: #155724;
+}
+
+.cronograma-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px;
+    padding: 30px;
+    margin-bottom: 30px;
+}
+
+.stats-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    text-align: center;
+}
+
+.stats-number {
+    font-size: 2em;
+    font-weight: bold;
+    color: #007bff;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho do Cronograma -->
+    <div class="cronograma-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="mb-2">
+                    <i class="fas fa-calendar-alt"></i> {{ cronograma.titulo }}
+                </h2>
+                {% if cronograma.descricao %}
+                <p class="mb-2">{{ cronograma.descricao }}</p>
+                {% endif %}
+                <p class="mb-0">
+                    <i class="fas fa-calendar"></i> {{ cronograma.data_inicio | format_date_br }}
+                    {% if cronograma.duracao_total %}
+                    | <i class="fas fa-clock"></i> {{ cronograma.duracao_total }} minutos
+                    {% endif %}
+                </p>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <div class="stats-number" id="progressPercent">0%</div>
+                    <div class="text-muted">Concluído</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Timeline de Atividades -->
+    <div class="timeline-container">
+        <div class="timeline-line"></div>
+        
+        {% for tarefa in tarefas %}
+        <div class="timeline-item">
+            <div class="timeline-dot 
+                {% if tarefa.concluida %}concluida{% endif %}
+                {% if tarefa.tipo == 'almoco' %}almoco{% endif %}
+                {% if tarefa.tipo == 'intervalo' %}intervalo{% endif %}
+                {% if tarefa.tipo == 'encerramento' %}encerramento{% endif %}">
+            </div>
+            
+            <div class="timeline-content 
+                {% if tarefa.concluida %}concluida{% endif %}
+                {% if tarefa.tipo == 'almoco' %}almoco{% endif %}
+                {% if tarefa.tipo == 'intervalo' %}intervalo{% endif %}
+                {% if tarefa.tipo == 'encerramento' %}encerramento{% endif %}">
+                
+                <div class="timeline-time">
+                    {% if tarefa.inicio_em %}
+                        Início: <span class="hora-formatada">{{ tarefa.inicio_em }}</span>
+                    {% endif %}
+                    {% if tarefa.duracao %}
+                        | Término: <span class="hora-termino">{{ tarefa.inicio_em + tarefa.duracao }}</span>
+                    {% endif %}
+                </div>
+                
+                <div class="timeline-duration">
+                    <i class="fas fa-clock"></i> Duração: {{ tarefa.duracao }} minutos
+                </div>
+                
+                <div class="timeline-title">
+                    {% if tarefa.tipo == 'almoco' %}
+                        <i class="fas fa-utensils"></i> {{ tarefa.titulo }}
+                    {% elif tarefa.tipo == 'intervalo' %}
+                        <i class="fas fa-coffee"></i> {{ tarefa.titulo }}
+                    {% elif tarefa.tipo == 'encerramento' %}
+                        <i class="fas fa-flag-checkered"></i> {{ tarefa.titulo }}
+                    {% else %}
+                        <i class="fas fa-tasks"></i> {{ tarefa.titulo }}
+                    {% endif %}
+                </div>
+                
+                {% if tarefa.descricao %}
+                <div class="timeline-description">{{ tarefa.descricao|nl2br }}</div>
+                {% endif %}
+                
+                {% if tarefa.descricoes_adicionais %}
+                <div class="timeline-descricoes-adicionais">
+                    {% for desc in tarefa.descricoes_adicionais %}
+                    <div class="timeline-descricao-adicional">
+                        <span class="badge bg-secondary">{{ loop.index }}</span>
+                        <span class="descricao-texto">{{ desc.descricao|nl2br }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                {% if tarefa.tipo == 'atividade' %}
+                    {% if tarefa.concluida %}
+                        <div class="d-flex align-items-center justify-content-between">
+                            <span class="concluida-badge">
+                                <i class="fas fa-check"></i> Concluído
+                            </span>
+                            {% if tarefa.concluido_em %}
+                            <small class="text-muted">
+                                Concluído em: {{ tarefa.concluido_em | format_datetime_br }}
+                            </small>
+                            {% endif %}
+                        </div>
+                        
+                        {% if tarefa.observacoes %}
+                        <div class="progress-info">
+                            <strong>Observações:</strong> {{ tarefa.observacoes }}
+                        </div>
+                        {% endif %}
+                    {% else %}
+                        <form method="POST" action="{{ url_for('concluir_tarefa', tarefa_id=tarefa.id) }}" 
+                              onsubmit="return confirm('Deseja marcar esta tarefa como concluída?')">
+                            <div class="mb-2">
+                                <textarea name="observacoes" class="form-control" rows="2" 
+                                          placeholder="Adicione observações (opcional)"></textarea>
+                            </div>
+                            <button type="submit" class="btn-concluir">
+                                <i class="fas fa-check"></i> Marcar como Concluída
+                            </button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Botão Voltar -->
+    <div class="mt-4 text-center">
+        <a href="{{ url_for('listar_cronogramas') }}" class="btn btn-outline-primary">
+            <i class="fas fa-arrow-left"></i> Voltar para Lista
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Formatar horas existentes
+function formatarMinutosParaHora(minutos) {
+    const horas = Math.floor(minutos / 60);
+    const mins = minutos % 60;
+    return `${horas.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+}
+
+// Calcular progresso
+document.addEventListener('DOMContentLoaded', function() {
+    // Formatar horas na exibição
+    document.querySelectorAll('.hora-formatada').forEach(element => {
+        const minutos = parseInt(element.textContent);
+        if (!isNaN(minutos)) {
+            const horas = Math.floor(minutos / 60);
+            const mins = minutos % 60;
+            element.textContent = horas.toString().padStart(2, '0') + ':' + mins.toString().padStart(2, '0');
+        }
+    });
+    
+    document.querySelectorAll('.hora-termino').forEach(element => {
+        const minutos = parseInt(element.textContent);
+        if (!isNaN(minutos)) {
+            const horas = Math.floor(minutos / 60);
+            const mins = minutos % 60;
+            element.textContent = horas.toString().padStart(2, '0') + ':' + mins.toString().padStart(2, '0');
+        }
+    });
+    
+    // Calcular progresso de forma segura
+    try {
+        const tarefasData = {{ tarefas | tojson | safe }};
+        const tarefasCount = tarefasData.length;
+        const concluidasCount = tarefasData.filter(function(t) { return t.concluida; }).length;
+        
+        if (tarefasCount > 0) {
+            const percent = Math.round((concluidasCount / tarefasCount) * 100);
+            const progressElement = document.getElementById('progressPercent');
+            if (progressElement) {
+                progressElement.textContent = percent + '%';
+                progressElement.style.animation = 'pulse 2s infinite';
+            }
+        }
+    } catch (error) {
+        console.log('Erro ao calcular progresso:', error);
+    }
+});
+
+// Adicionar efeito de scroll suave
+document.querySelectorAll('a[href^="#"]').forEach(function(anchor) {
+    anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(anchor.getAttribute('href'));
+        if (target) {
+            target.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

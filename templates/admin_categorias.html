@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+
+{% block title %}Admin - Categorias{% endblock %}
+
+{% block extra_css %}
+<style>
+.categoria-card {
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 15px;
+    background: #fff;
+    transition: all 0.3s ease;
+    position: relative;
+}
+.categoria-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.categoria-card.dragging {
+    opacity: 0.5;
+    cursor: move;
+}
+.drag-handle {
+    cursor: move;
+    color: #6c757d;
+    font-size: 1.2rem;
+}
+.btn-actions {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+}
+.stats-badge {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px;
+    padding: 5px 15px;
+    font-size: 0.8rem;
+}
+.add-card {
+    border: 2px dashed #dee2e6;
+    background: #f8f9fa;
+    text-align: center;
+    padding: 40px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.add-card:hover {
+    border-color: #007bff;
+    background: #e7f3ff;
+}
+.modal-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #6c757d;
+}
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 20px;
+    color: #dee2e6;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-folder text-primary"></i> Categorias
+                    </h2>
+                    <p class="text-muted mb-0">Gerencie as categorias para dúvidas e reclamações</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('admin') }}" class="btn btn-outline-secondary me-2">
+                        <i class="fas fa-arrow-left"></i> Voltar ao Admin
+                    </a>
+                    <a href="{{ url_for('admin_topicos') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-list"></i> Gerenciar Tópicos
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Categorias -->
+    <div class="row">
+        <div class="col-12">
+            {% if categorias %}
+                <div id="categorias-container">
+                    {% for categoria in categorias %}
+                    <div class="categoria-card" data-categoria-id="{{ categoria.id }}">
+                        <div class="drag-handle me-3">
+                            <i class="fas fa-grip-vertical"></i>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="mb-1">{{ categoria.nome }}</h5>
+                                <small class="text-muted">Ordem: {{ categoria.ordem }}</small>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <div class="stats-badge me-3">
+                                    <i class="fas fa-list"></i> 
+                                    {{ topicos_count[categoria.id] if topicos_count and topicos_count[categoria.id] else 0 }} tópicos
+                                </div>
+                                <div class="btn-actions">
+                                    <button class="btn btn-sm btn-outline-primary me-1" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#categoriaModalEditar"
+                                            onclick="document.getElementById('editarCategoriaId').value={{ categoria.id }}; document.getElementById('editarCategoriaNome').value='{{ categoria.nome }}'">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <a href="{{ url_for('excluir_categoria', categoria_id=categoria.id) }}" 
+                                       class="btn btn-sm btn-outline-danger"
+                                       onclick="return confirm('Tem certeza que deseja excluir esta categoria? Todos os tópicos serão excluídos.')">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Card para Adicionar Nova Categoria -->
+                <div class="add-card">
+                    <a href="#" data-bs-toggle="modal" data-bs-target="#categoriaModalNova" style="text-decoration: none; color: inherit;">
+                        <i class="fas fa-plus fa-2x mb-3"></i>
+                        <h5>Adicionar Nova Categoria</h5>
+                        <p class="text-muted mb-0">Clique aqui para criar uma nova categoria</p>
+                    </a>
+                </div>
+
+                <!-- Botão para Salvar Ordens -->
+                <div class="text-center mt-4">
+                    <button class="btn btn-success" onclick="saveOrder()" id="saveOrderBtn" style="display: none;">
+                        <i class="fas fa-save"></i> Salvar Nova Ordem
+                    </button>
+                </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-folder-open"></i>
+                <h4>Nenhuma categoria encontrada</h4>
+                <p>Comece criando sua primeira categoria para organizar as dúvidas e reclamações.</p>
+                <button class="btn btn-primary" onclick="showAddModal()">
+                    <i class="fas fa-plus"></i> Criar Primeira Categoria
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal Adicionar/Editar Categoria -->
+<div class="modal fade" id="categoriaModalNova" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-folder"></i> Nova Categoria
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('criar_categoria') }}">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="categoriaNome" class="form-label">Nome da Categoria:</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="categoriaNome" 
+                               name="nome" 
+                               required 
+                               placeholder="Ex: Suporte Técnico, Dúvidas Acadêmicas, etc.">
+                        <small class="form-text text-muted">Use um nome descritivo para ajudar os usuários.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Salvar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Categoria -->
+<div class="modal fade" id="categoriaModalEditar" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-edit"></i> Editar Categoria
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('atualizar_categoria') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="categoria_id" id="editarCategoriaId">
+                    <div class="form-group">
+                        <label for="editarCategoriaNome" class="form-label">Nome da Categoria:</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="editarCategoriaNome" 
+                               name="nome" 
+                               required 
+                               placeholder="Ex: Suporte Técnico, Dúvidas Acadêmicas, etc.">
+                        <small class="form-text text-muted">Use um nome descritivo para ajudar os usuários.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Salvar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Apenas para drag and drop - sem AJAX
+document.addEventListener('DOMContentLoaded', function() {
+    initializeDragAndDrop();
+});
+
+function initializeDragAndDrop() {
+    const container = document.getElementById('categorias-container');
+    if (!container) return;
+    
+    let draggedElement = null;
+    
+    container.addEventListener('dragstart', function(e) {
+        if (e.target.classList.contains('categoria-card')) {
+            draggedElement = e.target;
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+    });
+    
+    container.addEventListener('dragend', function(e) {
+        if (e.target.classList.contains('categoria-card')) {
+            e.target.classList.remove('dragging');
+        }
+    });
+    
+    container.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        
+        const afterElement = getDragAfterElement(container, e.clientY);
+        if (afterElement == null) {
+            container.appendChild(draggedElement);
+        } else {
+            container.insertBefore(draggedElement, afterElement);
+        }
+        
+        showSaveButton();
+    });
+    
+    // Adicionar atributos draggable aos cards
+    document.querySelectorAll('.categoria-card').forEach(card => {
+        card.draggable = true;
+    });
+}
+
+function getDragAfterElement(container, y) {
+    const draggableElements = [...container.querySelectorAll('.categoria-card:not(.dragging)')];
+    
+    return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        
+        if (offset < 0 && offset > closest.offset) {
+            return { offset: offset, element: child };
+        } else {
+            return closest;
+        }
+    }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+function showSaveButton() {
+    document.getElementById('saveOrderBtn').style.display = 'inline-block';
+}
+
+function saveOrder() {
+    const cards = document.querySelectorAll('.categoria-card');
+    const ordens = [];
+    const categoriaIds = [];
+    
+    cards.forEach((card, index) => {
+        ordens.push(index + 1);
+        categoriaIds.push(card.dataset.categoriaId);
+    });
+    
+    const formData = new FormData();
+    ordens.forEach(ordem => formData.append('ordem', ordem));
+    categoriaIds.forEach(id => formData.append('categoria_id', id));
+    
+    fetch('{{ url_for("reordenar_categorias") }}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Erro ao reordenar categorias: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Erro:', error);
+        alert('Erro ao reordenar categorias. Tente novamente.');
+    });
+}
+</script>
+{% endblock %}

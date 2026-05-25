@@ -1,0 +1,479 @@
+{% extends "base.html" %}
+
+{% block title %}Admin - Tópicos{% endblock %}
+
+{% block extra_css %}
+<style>
+.topico-card {
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 15px;
+    background: #fff;
+    transition: all 0.3s ease;
+    position: relative;
+}
+.topico-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.topico-card.dragging {
+    opacity: 0.5;
+    cursor: move;
+}
+.drag-handle {
+    cursor: move;
+    color: #6c757d;
+    font-size: 1.2rem;
+}
+.tipo-badge {
+    border-radius: 20px;
+    padding: 5px 15px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.tipo-texto {
+    background: #e3f2fd;
+    color: #1976d2;
+}
+.tipo-alternativa {
+    background: #f3e5f5;
+    color: #7b1fa2;
+}
+.tipo-combinado {
+    background: #e8f5e8;
+    color: #388e3c;
+}
+.obrigatorio-badge {
+    background: #fff3cd;
+    color: #856404;
+    border-radius: 15px;
+    padding: 3px 10px;
+    font-size: 0.7rem;
+}
+.btn-actions {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+}
+.add-card {
+    border: 2px dashed #dee2e6;
+    background: #f8f9fa;
+    text-align: center;
+    padding: 40px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.add-card:hover {
+    border-color: #007bff;
+    background: #e7f3ff;
+}
+.modal-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+.categoria-section {
+    margin-bottom: 40px;
+}
+.categoria-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 10px 10px 0 0;
+    padding: 15px 20px;
+    margin-bottom: 0;
+}
+.opcoes-preview {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 10px;
+    font-size: 0.9rem;
+}
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #6c757d;
+}
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 20px;
+    color: #dee2e6;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-list text-primary"></i> Tópicos
+                    </h2>
+                    <p class="text-muted mb-0">Gerencie os campos para cada categoria</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('admin') }}" class="btn btn-outline-secondary me-2">
+                        <i class="fas fa-arrow-left"></i> Voltar ao Admin
+                    </a>
+                    <a href="{{ url_for('admin_categorias') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-folder"></i> Gerenciar Categorias
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tópicos por Categoria -->
+    {% if categorias %}
+        {% for categoria in categorias %}
+        {% set categoria_topicos = topicos|selectattr('categoria_id', 'equalto', categoria.id)|list %}
+        <div class="categoria-section">
+            <div class="categoria-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-folder"></i> {{ categoria.nome }}
+                    </h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="/admin/topicos/criar?categoria_id={{ categoria.id }}" class="btn btn-sm btn-responder">
+                            <i class="fas fa-plus"></i> Adicionar Tópico
+                        </a>
+                        {% if categoria_topicos %}
+                        <button class="btn btn-sm btn-light" onclick="saveOrder({{ categoria.id }})" id="saveOrderBtn_{{ categoria.id }}" style="display: none;">
+                            <i class="fas fa-save"></i> Salvar Ordem
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card" style="border-top: none; border-radius: 0 0 10px 10px;">
+                <div class="card-body">
+                    {% if categoria_topicos %}
+                    <div id="topicos-container-{{ categoria.id }}">
+                        {% for topico in categoria_topicos %}
+                            <div class="topico-card" data-topico-id="{{ topico.id }}">
+                                <div class="drag-handle me-3">
+                                    <i class="fas fa-grip-vertical"></i>
+                                </div>
+                                
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-2">{{ topico.titulo }}</h6>
+                                        
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <span class="tipo-badge tipo-{{ topico.tipo }}">
+                                                {% if topico.tipo == 'texto' %}
+                                                    <i class="fas fa-comment"></i> Texto
+                                                {% elif topico.tipo == 'alternativa' %}
+                                                    <i class="fas fa-list"></i> Alternativa
+                                                {% elif topico.tipo == 'combinado' %}
+                                                    <i class="fas fa-list-alt"></i> Combinado
+                                                {% endif %}
+                                            </span>
+                                            
+                                            {% if topico.obrigatorio %}
+                                            <span class="obrigatorio-badge">
+                                                <i class="fas fa-asterisk"></i> Obrigatório
+                                            </span>
+                                            {% endif %}
+                                            
+                                            <small class="text-muted">Ordem: {{ topico.ordem }}</small>
+                                        </div>
+                                        
+                                        {% if topico.opcoes %}
+                                        <div class="opcoes-preview">
+                                            <strong>Opções:</strong> {{ topico.opcoes }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="btn-actions">
+                                        <button class="btn btn-sm btn-outline-primary me-1" 
+                                                onclick="editTopico({{ topico.id }}, '{{ topico.titulo }}', '{{ topico.tipo }}', '{{ topico.opcoes or '' }}', {{ topico.obrigatorio }})">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <a href="{{ url_for('excluir_topico', topico_id=topico.id) }}" 
+                                           class="btn btn-sm btn-outline-danger"
+                                           onclick="return confirm('Tem certeza que deseja excluir este tópico?')">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <p class="text-muted mb-3">Nenhum tópico nesta categoria ainda.</p>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Card para Adicionar Novo Tópico -->
+                    <div class="add-card" onclick="showAddModal({{ categoria.id }}, '{{ categoria.nome }}')">
+                        <i class="fas fa-plus fa-2x mb-3"></i>
+                        <h6>Adicionar Novo Tópico</h6>
+                        <p class="text-muted mb-0">Clique aqui para criar um novo campo para esta categoria</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-folder"></i>
+        <h4>Nenhuma categoria encontrada</h4>
+        <p>Crie categorias primeiro para depois adicionar tópicos.</p>
+        <a href="{{ url_for('admin_categorias') }}" class="btn btn-primary">
+            <i class="fas fa-folder"></i> Gerenciar Categorias
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal Adicionar/Editar Tópico -->
+<div class="modal fade" id="topicoModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">
+                    <i class="fas fa-list"></i> Novo Tópico
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="topicoForm">
+                <div class="modal-body">
+                    <input type="hidden" id="topicoId" name="topico_id">
+                    <input type="hidden" id="categoriaId" name="categoria_id">
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label for="topicoTitulo" class="form-label">Título do Tópico:</label>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="topicoTitulo" 
+                                       name="titulo" 
+                                       required 
+                                       placeholder="Ex: Descreva seu problema">
+                                <small class="form-text text-muted">Título que aparecerá para o usuário.</small>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label for="topicoTipo" class="form-label">Tipo de Campo:</label>
+                                <select class="form-select" id="topicoTipo" name="tipo" required onchange="toggleOpcoes()">
+                                    <option value="">Selecione...</option>
+                                    <option value="texto">Texto Livre</option>
+                                    <option value="alternativa">Múltipla Escolha</option>
+                                    <option value="combinado">Combinado (Texto + Opção)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group mb-3" id="opcoesGroup" style="display: none;">
+                        <label for="topicoOpcoes" class="form-label">Opções:</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="topicoOpcoes" 
+                               name="opcoes" 
+                               placeholder="Opção 1, Opção 2, Opção 3">
+                        <small class="form-text text-muted">Separe as opções com vírgula.</small>
+                    </div>
+                    
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="topicoObrigatorio" name="obrigatorio">
+                        <label class="form-check-label" for="topicoObrigatorio">
+                            Campo obrigatório
+                        </label>
+                        <small class="form-text text-muted d-block">O usuário será obrigado a preencher este campo.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Salvar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    initializeDragAndDrop();
+    
+    // Form submit
+    document.getElementById('topicoForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const topicoId = document.getElementById('topicoId').value;
+        const categoriaId = document.getElementById('categoriaId').value;
+        const titulo = document.getElementById('topicoTitulo').value.trim();
+        const tipo = document.getElementById('topicoTipo').value;
+        const opcoes = document.getElementById('topicoOpcoes').value.trim();
+        const obrigatorio = document.getElementById('topicoObrigatorio').checked;
+        
+        if (!titulo || !tipo) {
+            alert('Preencha todos os campos obrigatórios!');
+            return;
+        }
+        
+        if ((tipo === 'alternativa' || tipo === 'combinado') && !opcoes) {
+            alert('Informe as opções para este tipo de campo!');
+            return;
+        }
+        
+        // Submeter formulário normalmente
+        if (topicoId) {
+            this.action = '{{ url_for("atualizar_topico") }}';
+        } else {
+            this.action = '{{ url_for("criar_topico") }}';
+        }
+        
+        this.submit();
+    });
+});
+
+function showAddModal(categoriaId, categoriaNome) {
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-plus"></i> Novo Tópico - ' + categoriaNome;
+    document.getElementById('topicoTitulo').value = '';
+    document.getElementById('topicoTipo').value = '';
+    document.getElementById('topicoOpcoes').value = '';
+    document.getElementById('topicoObrigatorio').checked = false;
+    document.getElementById('topicoId').value = '';
+    document.getElementById('categoriaId').value = categoriaId;
+    document.getElementById('topicoForm').action = '{{ url_for("criar_topico") }}';
+    
+    toggleOpcoes();
+    
+    const modal = new bootstrap.Modal(document.getElementById('topicoModal'));
+    modal.show();
+}
+
+function editTopico(id, titulo, tipo, opcoes, obrigatorio) {
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit"></i> Editar Tópico';
+    document.getElementById('topicoTitulo').value = titulo;
+    document.getElementById('topicoTipo').value = tipo;
+    document.getElementById('topicoOpcoes').value = opcoes;
+    document.getElementById('topicoObrigatorio').checked = obrigatorio;
+    document.getElementById('topicoId').value = id;
+    document.getElementById('topicoForm').action = '{{ url_for("atualizar_topico") }}';
+    
+    toggleOpcoes();
+    
+    const modal = new bootstrap.Modal(document.getElementById('topicoModal'));
+    modal.show();
+}
+
+function toggleOpcoes() {
+    const tipo = document.getElementById('topicoTipo').value;
+    const opcoesGroup = document.getElementById('opcoesGroup');
+    
+    if (tipo === 'alternativa' || tipo === 'combinado') {
+        opcoesGroup.style.display = 'block';
+        document.getElementById('topicoOpcoes').required = true;
+    } else {
+        opcoesGroup.style.display = 'none';
+        document.getElementById('topicoOpcoes').required = false;
+    }
+}
+
+function initializeDragAndDrop() {
+    document.querySelectorAll('[id^="topicos-container-"]').forEach(container => {
+        let draggedElement = null;
+        
+        container.addEventListener('dragstart', function(e) {
+            if (e.target.classList.contains('topico-card')) {
+                draggedElement = e.target;
+                e.target.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            }
+        });
+        
+        container.addEventListener('dragend', function(e) {
+            if (e.target.classList.contains('topico-card')) {
+                e.target.classList.remove('dragging');
+            }
+        });
+        
+        container.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            
+            const afterElement = getDragAfterElement(container, e.clientY);
+            if (afterElement == null) {
+                container.appendChild(draggedElement);
+            } else {
+                container.insertBefore(draggedElement, afterElement);
+            }
+            
+            const categoriaId = container.id.replace('topicos-container-', '');
+            document.getElementById('saveOrderBtn_' + categoriaId).style.display = 'inline-block';
+        });
+        
+        // Adicionar atributos draggable aos cards
+        container.querySelectorAll('.topico-card').forEach(card => {
+            card.draggable = true;
+        });
+    });
+}
+
+function getDragAfterElement(container, y) {
+    const draggableElements = [...container.querySelectorAll('.topico-card:not(.dragging)')];
+    
+    return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        
+        if (offset < 0 && offset > closest.offset) {
+            return { offset: offset, element: child };
+        } else {
+            return closest;
+        }
+    }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+function saveOrder(categoriaId) {
+    const container = document.getElementById('topicos-container-' + categoriaId);
+    const cards = container.querySelectorAll('.topico-card');
+    const ordens = [];
+    const topicoIds = [];
+    
+    cards.forEach((card, index) => {
+        ordens.push(index + 1);
+        topicoIds.push(card.dataset.topicoId);
+    });
+    
+    const formData = new FormData();
+    formData.append('categoria_id', categoriaId);
+    ordens.forEach(ordem => formData.append('ordem', ordem));
+    topicoIds.forEach(id => formData.append('topico_id', id));
+    
+    fetch('{{ url_for("reordenar_topicos") }}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Erro ao reordenar tópicos: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Erro:', error);
+        alert('Erro ao reordenar tópicos. Tente novamente.');
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,71 @@
+=======================================
+COMO USAR O SISTEMA DE DÚVIDAS E RECLAMAÇÕES
+=======================================
+
+🚀 INICIALIZAÇÃO RÁPIDA:
+
+Opção 1 - Script Completo:
+1. Dê duplo clique em: iniciar_sistema.bat
+2. Espere inicializar (irá abrir o navegador automaticamente)
+
+Opção 2 - Script Simples:  
+1. Dê duplo clique em: rodar_flask.bat
+2. Acesse: http://localhost:8000
+
+Opção 3 - Manual:
+1. Abra o PowerShell na pasta do projeto
+2. Execute: python -c "import database; database.init_db()"
+3. Execute: python app.py
+4. Acesse: http://localhost:8000
+
+🔐 DADOS DE ACESSO:
+Usuário: RafaelPinho
+Senha: @21314100
+
+📋 ENDEREÇOS IMPORTANTES:
+- Dashboard: http://localhost:8000/dashboard
+- Dúvidas/Reclamações: http://localhost:8000/duvidas-reclamacoes
+- Admin - Categorias: http://localhost:8000/admin/categorias  
+- Admin - Tópicos: http://localhost:8000/admin/topicos
+- Admin - Dúvidas: http://localhost:8000/admin/duvidas-reclamacoes
+- Admin Principal: http://localhost:8000/admin
+
+🔧 CONFIGURAÇÃO INICIAL:
+1. Faça login como admin (RafaelPinho/@21314100)
+2. Vá para: Admin → Categorias
+3. Crie suas categorias (ex: Suporte Técnico, Dúvidas Acadêmicas)
+4. Vá para: Admin → Tópicos
+5. Crie os campos para cada categoria
+6. Pronto! Alunos já podem usar
+
+👤 PARA ALUNOS:
+1. Faça login normal
+2. Clique em "💬 Dúvidas e Reclamações" no menu
+3. Selecione categoria e preencha campos
+4. Acompanhe respostas no histórico
+
+👨‍💼 PARA ADMINISTRADORES:
+1. Acesse Admin → Dúvidas e Reclamações
+2. Veja estatísticas e lista de solicitações
+3. Clique em qualquer solicitação para detalhes
+4. Responda diretamente na página de detalhes
+
+✅ CORREÇÃO DE PROBLEMAS:
+
+Se der "Página não encontrada":
+- Execute: python -c "import database; database.init_db()"
+- Reinicie o servidor
+
+Se o Flask não iniciar:
+- Verifique se o Python está instalado
+- Execute: pip install -r requirements.txt
+
+Se não conseguir acessar:
+- Verifique se a porta 8000 está livre
+- Tente: http://127.0.0.1:8000
+
+📞 SUPORTE:
+O sistema está configurado para funcionar localmente.
+Para acesso externo, use o script com Cloudflared.
+
+=======================================

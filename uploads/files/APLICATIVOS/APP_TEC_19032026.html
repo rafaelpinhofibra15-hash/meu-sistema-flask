@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Super App Técnico - rafaelpinhofibra</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <style>
+        :root {
+            --primary: #0056b3;
+            --secondary: #6c757d;
+            --vivo-purple: #660099;
+            --vivo-light: #f3e5f5;
+            --bg: #f8f9fa;
+            --text: #2d3436;
+            --white: #ffffff;
+            --error: #ff7675;
+            --success: #55efc4;
+            --shadow: 0 10px 30px rgba(0,0,0,0.08);
+            --radius: 16px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 480px;
+            width: 100%;
+            background: var(--white);
+            padding: 15px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Header Estilizado */
+        .app-header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .app-header h1 {
+            font-size: 1.6rem;
+            color: var(--vivo-purple);
+            margin: 0;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .app-header p {
+            font-size: 0.85rem;
+            color: var(--secondary);
+            margin-top: 5px;
+        }
+
+        /* Menu Inicial Moderno */
+        .menu-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .menu-card {
+            background: var(--white);
+            border: 1px solid #edf2f7;
+            padding: 12px 15px;
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        }
+
+        .menu-card:active { transform: scale(0.97); background: #f8f9fa; }
+
+        .menu-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .menu-card.dgoi .menu-icon { background: #e3f2fd; color: #1976d2; }
+        .menu-card.hpna .menu-icon { background: #f3e5f5; color: var(--vivo-purple); }
+        .menu-card.fusion .menu-icon { background: #e8f5e8; color: #2e7d32; }
+
+        .menu-info h3 { margin: 0; font-size: 1.1rem; color: #2d3436; }
+        .menu-info p { margin: 5px 0 0; font-size: 0.8rem; color: #636e72; }
+
+        /* Estilos de Passos e Telas */
+        .step { display: none; animation: fadeIn 0.4s ease; }
+        .step.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Inputs Profissionais */
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 0.8rem; font-weight: 600; color: #636e72; margin-bottom: 4px; }
+        
+        .input-wrapper { position: relative; }
+        .input-wrapper input, .input-wrapper select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #edf2f7;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            background: #fdfdfd;
+            appearance: none;
+        }
+
+        .input-wrapper input:focus { outline: none; border-color: var(--vivo-purple); background: #fff; }
+
+        /* Botões Premium */
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .btn-primary { background: var(--vivo-purple); color: white; box-shadow: 0 4px 12px rgba(102, 0, 153, 0.2); }
+        .btn-secondary { background: #f1f2f6; color: #2d3436; }
+        .btn:active { transform: scale(0.98); opacity: 0.9; }
+
+        /* HPNA Calculator Cards */
+        .calc-card {
+            background: #fcfcfc;
+            border: 1px solid #f1f2f6;
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+
+        .hpna-result-display {
+            background: linear-gradient(135deg, var(--vivo-purple), #8e44ad);
+            color: white;
+            padding: 15px 10px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 15px 0;
+            box-shadow: 0 10px 20px rgba(102, 0, 153, 0.15);
+        }
+
+        .hpna-result-display span { font-size: 0.9rem; opacity: 0.9; display: block; margin-bottom: 5px; }
+        .hpna-result-display h2 { font-size: 2rem; margin: 0; font-weight: 800; }
+
+        /* Modais Modernos */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); }
+        .modal-content { 
+            background: white; 
+            margin: 15vh auto; 
+            padding: 0; 
+            width: 90%; 
+            max-width: 400px; 
+            border-radius: 24px; 
+            overflow: hidden;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .modal-header { background: var(--vivo-purple); color: white; padding: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: 20px; max-height: 70vh; overflow-y: auto; font-size: 0.9rem; line-height: 1.5; }
+        .modal-body h4 { margin: 15px 0 5px 0; color: var(--primary); border-left: 3px solid var(--primary); padding-left: 8px; }
+        .modal-body ul { padding-left: 20px; margin: 5px 0; }
+        .modal-body li { margin-bottom: 5px; }
+
+        /* Footer */
+        .footer { text-align: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; }
+        .footer p { font-size: 0.75rem; color: #b2bec3; font-weight: 600; letter-spacing: 0.5px; }
+
+        /* DGOIC Specifics */
+        .dgoi-card { 
+            background: #fff; 
+            border: 1px solid #edf2f7; 
+            border-left: 5px solid var(--primary);
+            padding: 12px; 
+            border-radius: 12px; 
+            margin-bottom: 12px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .dgoi-card:nth-child(even) {
+            border-left-color: #3498db;
+            background: #fcfdff;
+        }
+        .dgoi-card h4 {
+            margin: 0 0 10px 0;
+            color: var(--primary);
+            font-size: 0.95rem;
+            display: flex;
+            justify-content: space-between;
+        }
+        .color-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+
+        .back-btn {
+            position: fixed;
+            top: 16px;
+            left: calc(50% - 240px + 12px);
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            border: 1px solid rgba(102, 0, 153, 0.18);
+            background: linear-gradient(135deg, #ffffff, #fbf7ff);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.10);
+            z-index: 5;
+        }
+
+        .back-btn svg {
+            width: 22px;
+            height: 22px;
+            display: block;
+            stroke: var(--vivo-purple);
+        }
+
+        .back-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 520px) {
+            .back-btn {
+                left: 16px;
+            }
+        }
+
+        .container.with-back-btn {
+            padding-top: 70px;
+        }
+
+        .back-btn:active { transform: scale(0.97); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <button id="backBtn" class="back-btn" onclick="goBack()" type="button" aria-label="Voltar">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+        </svg>
+    </button>
+    <!-- TELA INICIAL -->
+    <div id="mainMenu" class="step active">
+        <div class="app-header">
+            <h1>Super App Técnico</h1>
+            <p>Soluções Inteligentes para Redes</p>
+        </div>
+
+        <div class="menu-grid">
+            <div class="menu-card dgoi" onclick="startDGOIC()">
+                <div class="menu-icon">🔍</div>
+                <div class="menu-info">
+                    <h3>Localizador DGOIC</h3>
+                    <p>Cálculo de fibras e anilhas</p>
+                </div>
+            </div>
+
+            <div class="menu-card hpna" onclick="startHPNA()">
+                <div class="menu-icon">📡</div>
+                <div class="menu-info">
+                    <h3>Rede HPNA / IPTV</h3>
+                    <p>Cálculo de perda e guias técnicos</p>
+                </div>
+            </div>
+
+            <div class="menu-card fusion" onclick="startFusion()">
+                <div class="menu-icon">🔗</div>
+                <div class="menu-info">
+                    <h3>DGOI Fusionado</h3>
+                    <p>Identificador de fibra óptica fusionada</p>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px;">
+            <button class="btn btn-secondary" onclick="openModal('modalHPNA')" style="font-size: 0.8rem;">📊 Info HPNA</button>
+            <button class="btn btn-secondary" onclick="openModal('modalIPTV')" style="font-size: 0.8rem;">📺 Info IPTV</button>
+        </div>
+    </div>
+
+    <!-- SEÇÃO DGOIC -->
+    <div id="dgoiStep1" class="step">
+        <div class="section-title"><span>🔍</span> Localizador DGOIC</div>
+        <div class="input-group">
+            <label>Quantidade de SP (Primárias)</label>
+            <div class="input-wrapper">
+                <input type="number" id="numSP" placeholder="" min="1" max="12">
+            </div>
+        </div>
+        <button class="btn btn-primary" onclick="goToDGOICStep2()">Próximo Passo</button>
+        <button class="btn btn-secondary" onclick="showMainMenu()">Voltar ao Menu</button>
+    </div>
+
+    <div id="dgoiStep2" class="step">
+        <div class="section-title"><span>⚙️</span> Configurar SPs</div>
+        <div id="spInputs"></div>
+        <div id="sp-error-dupe" class="error-msg" style="margin-bottom: 10px;">Números de SP repetidos!</div>
+        <button class="btn btn-primary" onclick="goToDGOICStep3()">Próximo Passo</button>
+        <button class="btn btn-secondary" onclick="startDGOIC()">Reiniciar</button>
+    </div>
+
+    <div id="dgoiStep3" class="step">
+        <div class="section-title"><span>🎨</span> Cores dos SS</div>
+        <div id="colorInputs"></div>
+        <button class="btn btn-primary" onclick="goToDGOICStep4()">Finalizar Configuração</button>
+        <button class="btn btn-secondary" onclick="startDGOIC()">Reiniciar</button>
+    </div>
+
+    <div id="dgoiStep4" class="step">
+        <div class="section-title"><span>📍</span> Localizar Fibra</div>
+        <div class="input-group">
+            <label>Selecione o SP</label>
+            <div class="input-wrapper">
+                <select id="targetSPSelect"></select>
+            </div>
+        </div>
+        <div class="input-group">
+            <label>Número da Fibra</label>
+            <div class="input-wrapper">
+                <input type="number" id="targetFiber" placeholder="">
+            </div>
+        </div>
+        <div id="error4" class="error-msg" style="margin-bottom: 10px;">Verificar as informações ou solicitar manobra fibra não localizada para esta distribuição</div>
+        <button class="btn btn-primary" onclick="calculateDGOIC()">Calcular Localização</button>
+        <button class="btn btn-secondary" onclick="startDGOIC()">Reiniciar</button>
+    </div>
+
+    <div id="dgoiResult" class="step">
+        <div class="hpna-result-display" style="background: linear-gradient(135deg, #1976d2, #64b5f6);">
+            <span>LOCALIZAÇÃO DA FIBRA</span>
+            <div id="resultContent"></div>
+        </div>
+        <button class="btn btn-primary" onclick="showStep('dgoiStep4')">Nova Consulta</button>
+        <button class="btn btn-secondary" onclick="showMainMenu()">Menu Inicial</button>
+    </div>
+
+    <!-- SEÇÃO HPNA -->
+    <div id="hpnaStep" class="step">
+        <div class="section-title" style="color: var(--vivo-purple);"><span>📡</span> Calculadora HPNA</div>
+        
+        <div class="calc-card">
+            <div class="input-group" style="margin-bottom: 0;">
+                <label>Divisores 1x2 Vivo</label>
+                <div class="input-wrapper">
+                    <input type="number" id="div1x2" value="0" oninput="calculateHPNA()">
+                </div>
+            </div>
+        </div>
+
+        <div class="calc-card">
+            <div class="input-group" style="margin-bottom: 0;">
+                <label>Divisores 1x4 Vivo</label>
+                <div class="input-wrapper">
+                    <input type="number" id="div1x4" value="0" oninput="calculateHPNA()">
+                </div>
+            </div>
+        </div>
+
+        <div class="calc-card">
+            <div class="input-group" style="margin-bottom: 0;">
+                <label>Quantidade de Conectores</label>
+                <div class="input-wrapper">
+                    <input type="number" id="conectorCount" value="0" oninput="calculateHPNA()">
+                </div>
+            </div>
+        </div>
+
+        <div class="calc-card">
+            <div class="input-group" style="margin-bottom: 0;">
+                <label>Metragem de Cabo Coaxial</label>
+                <div class="input-wrapper">
+                    <input type="number" id="coaxialMeters" value="0" oninput="calculateHPNA()">
+                </div>
+            </div>
+        </div>
+
+        <div class="hpna-result-display">
+            <span>PERDA TOTAL ESTIMADA</span>
+            <h2 id="hpnaResultVal">-0.00 dB</h2>
+        </div>
+
+        <button class="btn btn-secondary" onclick="showMainMenu()">Voltar ao Menu Inicial</button>
+    </div>
+
+    <!-- SEÇÃO DGOI FUSIONADO -->
+    <div id="fusionStep1" class="step">
+        <div class="section-title" style="color: #2e7d32;"><span>🔗</span> DGOI Fusionado</div>
+        
+        <div class="calc-card">
+            <div class="input-group">
+                <label>Quantos SP existem nesta caixa?</label>
+                <div class="input-wrapper">
+                    <input type="number" id="fusionNumSP" placeholder="Ex: 1" min="1">
+                </div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="goToFusionStep2()">Próximo Passo</button>
+        <button class="btn btn-secondary" onclick="showMainMenu()">Voltar ao Menu</button>
+    </div>
+
+    <div id="fusionStep2" class="step">
+        <div class="section-title" style="color: #2e7d32;"><span>⚙️</span> Configuração do SS</div>
+        
+        <div class="calc-card">
+            <h4 style="margin: 0 0 15px 0; color: #2e7d32; font-size: 1rem;">SP #<span id="fusionSPNum">1</span></h4>
+            <div class="input-group">
+                <label>Início do SS</label>
+                <div class="input-wrapper">
+                    <input type="number" id="fusionSSStart" placeholder="Ex: 1" min="1">
+                </div>
+            </div>
+            <div class="input-group">
+                <label>Término do SS</label>
+                <div class="input-wrapper">
+                    <input type="number" id="fusionSSEnd" placeholder="Ex: 3" min="1">
+                </div>
+            </div>
+            <div style="background: #e8f5e8; padding: 10px; border-radius: 8px; margin-top: 10px;">
+                <p style="margin: 0; font-size: 0.85rem; color: #2e7d32; font-weight: 600;">
+                    Total de SS: <span id="fusionSSTotal">0</span>
+                </p>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="goToFusionStep3()">Próximo Passo</button>
+        <button class="btn btn-secondary" onclick="startFusion()">Reiniciar</button>
+    </div>
+
+    <div id="fusionStep3" class="step">
+        <div class="section-title" style="color: #2e7d32;"><span>📊</span> Distribuição de Fibras</div>
+        
+        <div class="calc-card">
+            <div class="input-group">
+                <label>Número inicial da distribuição</label>
+                <div class="input-wrapper">
+                    <input type="number" id="fusionFiberStart" placeholder="Ex: 1" min="1">
+                </div>
+            </div>
+            <div class="input-group">
+                <label>Número final da distribuição</label>
+                <div class="input-wrapper">
+                    <input type="number" id="fusionFiberEnd" placeholder="Ex: 24" min="1">
+                </div>
+            </div>
+            <div style="background: #e8f5e8; padding: 10px; border-radius: 8px; margin-top: 10px;">
+                <p style="margin: 0; font-size: 0.85rem; color: #2e7d32; font-weight: 600;">
+                    Total de fibras: <span id="fusionFiberTotal">0</span><br>
+                    Fibras por SS: <span id="fusionFibersPerSS">0</span>
+                </p>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="goToFusionStep4()">Próximo Passo</button>
+        <button class="btn btn-secondary" onclick="startFusion()">Reiniciar</button>
+    </div>
+
+    <div id="fusionStep4" class="step">
+        <div class="section-title" style="color: #2e7d32;"><span>🎯</span> Identificar Fibra</div>
+        
+        <div class="calc-card">
+            <div class="input-group">
+                <label>Qual o número da fibra do cliente?</label>
+                <div class="input-wrapper">
+                    <input type="number" id="fusionTargetFiber" placeholder="Ex: 10" min="1" oninput="calculateFusion()">
+                </div>
+            </div>
+        </div>
+
+        <div class="hpna-result-display" id="fusionResultDisplay" style="background: linear-gradient(135deg, #2e7d32, #66bb6a);">
+            <span>RESULTADO DA IDENTIFICAÇÃO</span>
+            <div id="fusionResult">
+                <h2 style="margin: 10px 0; font-size: 1.5rem;">Aguardando número...</h2>
+            </div>
+        </div>
+
+        <button class="btn btn-secondary" onclick="showMainMenu()">Voltar ao Menu Inicial</button>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        <p>TODOS OS DIREITOS RESERVADOS RAFAELPINHOFIBRA</p>
+        <p>Versão 19032026</p>
+    </div>
+</div>
+
+<!-- MODAIS -->
+<div id="modalHPNA" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <span>📊 Padrões Vivo HPNA</span>
+            <span style="cursor:pointer; font-size: 1.5rem;" onclick="closeModal('modalHPNA')">&times;</span>
+        </div>
+        <div class="modal-body">
+            <ul>
+                <li><strong>Divisor 1x2 Vivo:</strong> 8.0 dB</li>
+                <li><strong>Divisor 1x4 Vivo:</strong> 12.0 dB</li>
+                <li><strong>Conector:</strong> 0.15 dB</li>
+                <li><strong>Cabo Coaxial:</strong> 0.06 dB por metro</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div id="modalIPTV" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <span>📺 Guia IPTV / HPNA</span>
+            <span style="cursor:pointer; font-size: 1.5rem;" onclick="closeModal('modalIPTV')">&times;</span>
+        </div>
+        <div class="modal-body">
+            <h4>Níveis Recomendados (HPNA)</h4>
+            <ul>
+                <li>1 ponto: -5 dBm</li>
+                <li>2 pontos: -11,5 dBm</li>
+                <li>3 pontos: -19,5 dBm</li>
+                <li>4 pontos: -28 dBm</li>
+                <li>5 pontos: -36,5 dBm</li>
+                <li>6 pontos: -40 dBm</li>
+            </ul>
+
+            <h4>Gravador Virtual</h4>
+            <ul>
+                <li>Contratação via controle remoto.</li>
+                <li>Capacidade: 200 horas em nuvem.</li>
+                <li>Disponibilidade: Mínimo 7 dias.</li>
+                <li>Permite agendar e gravar ao vivo.</li>
+            </ul>
+
+            <h4>Função Replay TV</h4>
+            <ul>
+                <li>Volta até 7 dias na programação.</li>
+                <li>Procure o símbolo de Replay no guia.</li>
+            </ul>
+
+            <h4>Controle de Acesso</h4>
+            <ul>
+                <li>Cadeado indica bloqueio de conteúdo.</li>
+                <li>Bloqueio/Desbloqueio via menu de configurações.</li>
+            </ul>
+
+            <h4>Catálogo de Filmes</h4>
+            <ul>
+                <li><strong>Tarjeta Vermelha:</strong> Contratação mensal.</li>
+                <li><strong>Tarjeta Amarela:</strong> Locação por 48 horas.</li>
+            </ul>
+
+            <h4>Funcionalidades Extras</h4>
+            <ul>
+                <li>Favoritos e lembretes disponíveis.</li>
+                <li>Troca de conta Netflix: Opção "Demover".</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+        // Script para criar atalho automático
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Verificar se já foi instalado
+            if (!localStorage.getItem('appInstalled')) {
+                // Mostrar diálogo personalizado
+                showInstallDialog();
+            }
+        });
+        
+        window.addEventListener('appinstalled', () => {
+            localStorage.setItem('appInstalled', 'true');
+            deferredPrompt = null;
+        });
+        
+        function showInstallDialog() {
+            const dialog = document.createElement('div');
+            dialog.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.8);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 10000;
+            `;
+            
+            dialog.innerHTML = `
+                <div style="background: white; padding: 30px; border-radius: 15px; max-width: 350px; text-align: center; margin: 20px;">
+                    <div style="font-size: 3rem; margin-bottom: 15px;">📱</div>
+                    <h3 style="margin: 0 0 15px 0; color: #2e7d32;">APP TEC</h3>
+                    <p style="margin: 0 0 20px 0; color: #666; line-height: 1.4;">
+                        Deseja instalar o APP TEC na tela inicial para acesso rápido?
+                    </p>
+                    <div style="display: flex; gap: 10px; justify-content: center;">
+                        <button onclick="installApp()" style="background: #2e7d32; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+                            Instalar
+                        </button>
+                        <button onclick="closeInstallDialog()" style="background: #f5f5f5; color: #666; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer;">
+                            Agora não
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(dialog);
+        }
+        
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('App instalado');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+            closeInstallDialog();
+        }
+        
+        function closeInstallDialog() {
+            const dialog = document.querySelector('div[style*="position: fixed"]');
+            if (dialog) {
+                dialog.remove();
+            }
+        }
+        
+        // Para iOS - adicionar instructions manual
+        if (['iPhone', 'iPad', 'iPod'].includes(navigator.platform)) {
+            setTimeout(() => {
+                if (!localStorage.getItem('appInstalled') && !window.matchMedia('(display-mode: standalone)').matches) {
+                    showIOSInstructions();
+                }
+            }, 3000);
+        }
+        
+        function showIOSInstructions() {
+            const dialog = document.createElement('div');
+            dialog.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.8);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 10000;
+            `;
+            
+            dialog.innerHTML = `
+                <div style="background: white; padding: 30px; border-radius: 15px; max-width: 350px; text-align: center; margin: 20px;">
+                    <div style="font-size: 3rem; margin-bottom: 15px;">📱</div>
+                    <h3 style="margin: 0 0 15px 0; color: #2e7d32;">APP TEC</h3>
+                    <p style="margin: 0 0 20px 0; color: #666; line-height: 1.4;">
+                        Para adicionar à tela inicial:<br><br>
+                        <strong>iPhone/iPad:</strong><br>
+                        1. Toque em <strong>Compartilhar</strong> 📤<br>
+                        2. Role e toque em <strong>Adicionar à Tela de Início</strong><br>
+                        3. Toque em <strong>Adicionar</strong>
+                    </p>
+                    <button onclick="closeInstallDialog()" style="background: #2e7d32; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+                        Entendi
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(dialog);
+        }
+    </script>
+
+<script>
+        // Variáveis globais e funções principais
+        let config = { sps: [], totalSS: 0, globalColors: [] };
+    let fusionConfig = { numSP: 0, ssStart: 0, ssEnd: 0, fiberStart: 0, fiberEnd: 0 };
+    const colorsList = ["Verde", "Amarelo", "Branco", "Azul", "Vermelho", "Violeta", "Marrom", "Rosa", "Preto", "Cinza", "Laranja", "Água Marinha"];
+    const fiberColors = ["Azul", "Laranja", "Verde", "Marrom", "Cinza", "Branco", "Vermelho", "Preto"];
+
+    const stepHistory = [];
+
+    function updateBackButtonVisibility() {
+        const active = document.querySelector('.step.active');
+        const backBtn = document.getElementById('backBtn');
+        const container = document.querySelector('.container');
+        if (!backBtn) return;
+        const shouldShow = active && active.id !== 'mainMenu';
+        backBtn.style.display = shouldShow ? 'flex' : 'none';
+        if (container) container.classList.toggle('with-back-btn', !!shouldShow);
+    }
+
+    function showStep(id, pushHistory = true) {
+        const currentActive = document.querySelector('.step.active');
+        if (pushHistory && currentActive && currentActive.id && currentActive.id !== id) {
+            stepHistory.push(currentActive.id);
+        }
+
+        document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        updateBackButtonVisibility();
+        window.scrollTo(0,0);
+    }
+
+    function goBack() {
+        const prev = stepHistory.pop();
+        if (!prev) {
+            showStep('mainMenu', false);
+            return;
+        }
+        showStep(prev, false);
+    }
+
+    function showMainMenu() { showStep('mainMenu'); }
+    function startDGOIC() { showStep('dgoiStep1'); }
+    function startHPNA() { showStep('hpnaStep'); }
+    function startFusion() { showStep('fusionStep1'); }
+
+    function openModal(id) { document.getElementById(id).style.display = "block"; }
+    function closeModal(id) { document.getElementById(id).style.display = "none"; }
+
+    function calculateHPNA() {
+        const d1x2 = parseFloat(document.getElementById('div1x2').value) || 0;
+        const d1x4 = parseFloat(document.getElementById('div1x4').value) || 0;
+        const connectors = parseFloat(document.getElementById('conectorCount').value) || 0;
+        const meters = parseFloat(document.getElementById('coaxialMeters').value) || 0;
+        const totalLoss = (d1x2 * 8.0) + (d1x4 * 12.0) + (connectors * 0.15) + (meters * 0.06);
+        document.getElementById('hpnaResultVal').innerText = `${totalLoss.toFixed(2)} dB`;
+    }
+
+    // Funções do DGOI Fusionado
+    function goToFusionStep2() {
+        const numSP = parseInt(document.getElementById('fusionNumSP').value);
+        if (isNaN(numSP) || numSP < 1) { alert('Informe um número válido de SP (mínimo 1).'); return; }
+        
+        fusionConfig.numSP = numSP;
+        document.getElementById('fusionSPNum').textContent = numSP;
+        showStep('fusionStep2');
+        
+        // Adicionar listeners para cálculo automático
+        document.getElementById('fusionSSStart').oninput = updateFusionSSCalc;
+        document.getElementById('fusionSSEnd').oninput = updateFusionSSCalc;
+    }
+
+    function updateFusionSSCalc() {
+        const start = parseInt(document.getElementById('fusionSSStart').value) || 0;
+        const end = parseInt(document.getElementById('fusionSSEnd').value) || 0;
+        
+        if (start > 0 && end >= start) {
+            const total = (end - start) + 1;
+            document.getElementById('fusionSSTotal').textContent = total;
+        } else {
+            document.getElementById('fusionSSTotal').textContent = '0';
+        }
+    }
+
+    function goToFusionStep3() {
+        const ssStart = parseInt(document.getElementById('fusionSSStart').value);
+        const ssEnd = parseInt(document.getElementById('fusionSSEnd').value);
+        
+        if (isNaN(ssStart) || isNaN(ssEnd) || ssStart < 1 || ssEnd < ssStart) {
+            alert('Por favor, informe valores válidos para o intervalo de SS.');
+            return;
+        }
+        
+        fusionConfig.ssStart = ssStart;
+        fusionConfig.ssEnd = ssEnd;
+        showStep('fusionStep3');
+        
+        // Adicionar listeners para cálculo automático
+        document.getElementById('fusionFiberStart').oninput = updateFusionFiberCalc;
+        document.getElementById('fusionFiberEnd').oninput = updateFusionFiberCalc;
+    }
+
+    function updateFusionFiberCalc() {
+        const start = parseInt(document.getElementById('fusionFiberStart').value) || 0;
+        const end = parseInt(document.getElementById('fusionFiberEnd').value) || 0;
+        
+        if (start > 0 && end >= start) {
+            const totalFibers = (end - start) + 1;
+            const totalSS = (fusionConfig.ssEnd - fusionConfig.ssStart) + 1;
+            const fibersPerSS = totalFibers / totalSS;
+            
+            document.getElementById('fusionFiberTotal').textContent = totalFibers;
+            document.getElementById('fusionFibersPerSS').textContent = fibersPerSS.toFixed(1);
+        } else {
+            document.getElementById('fusionFiberTotal').textContent = '0';
+            document.getElementById('fusionFibersPerSS').textContent = '0';
+        }
+    }
+
+    function goToFusionStep4() {
+        const fiberStart = parseInt(document.getElementById('fusionFiberStart').value);
+        const fiberEnd = parseInt(document.getElementById('fusionFiberEnd').value);
+        
+        if (isNaN(fiberStart) || isNaN(fiberEnd) || fiberStart < 1 || fiberEnd < fiberStart) {
+            alert('Por favor, informe valores válidos para o intervalo de fibras.');
+            return;
+        }
+        
+        fusionConfig.fiberStart = fiberStart;
+        fusionConfig.fiberEnd = fiberEnd;
+        showStep('fusionStep4');
+    }
+
+    function calculateFusion() {
+        const targetFiber = parseInt(document.getElementById('fusionTargetFiber').value);
+        
+        if (isNaN(targetFiber) || targetFiber < fusionConfig.fiberStart || targetFiber > fusionConfig.fiberEnd) {
+            document.getElementById('fusionResult').innerHTML = '<h2 style="margin: 10px 0; font-size: 1.5rem;">Fibra fora do intervalo</h2>';
+            if (!isNaN(targetFiber)) {
+                alert(`Fibra fora do intervalo. Intervalo: ${fusionConfig.fiberStart} a ${fusionConfig.fiberEnd}.`);
+            } else {
+                alert('Informe um número de fibra válido.');
+            }
+            return;
+        }
+        
+        const totalSS = (fusionConfig.ssEnd - fusionConfig.ssStart) + 1;
+        const totalFibers = (fusionConfig.fiberEnd - fusionConfig.fiberStart) + 1;
+        const fibersPerSS = totalFibers / totalSS;
+        
+        // Calcular qual SS pertence
+        const fiberPosition = targetFiber - fusionConfig.fiberStart;
+        const ssIndex = Math.floor(fiberPosition / fibersPerSS);
+        const targetSS = fusionConfig.ssStart + ssIndex;
+        
+        // Calcular posição dentro do SS
+        const ssStartFiber = fusionConfig.fiberStart + (ssIndex * fibersPerSS);
+        const positionInSS = targetFiber - ssStartFiber + 1;
+        
+        // Calcular cor e grupo
+        let fiberColor, group;
+        
+        if (fibersPerSS <= 8) {
+            // Cenário 1: SS com até 8 fibras
+            fiberColor = fiberColors[positionInSS - 1];
+            group = null;
+        } else {
+            // Cenário 2: SS com mais de 8 fibras
+            const colorIndex = (positionInSS - 1) % 8;
+            fiberColor = fiberColors[colorIndex];
+            const groupIndex = Math.floor((positionInSS - 1) / 8);
+            group = fiberColors[groupIndex];
+        }
+        
+        // Exibir resultado
+        let resultHTML = `<h2 style="margin: 10px 0; font-size: 1.8rem;">SP ${fusionConfig.numSP}</h2>`;
+        resultHTML += `<p style="margin: 5px 0; font-weight: 600; opacity: 0.9;">SS ${targetSS}</p>`;
+        resultHTML += `<p style="margin: 5px 0; font-weight: 600; opacity: 0.9;">Fibra <span style="display: inline-block; width: 20px; height: 20px; background: ${getFiberColorCode(fiberColor)}; border-radius: 50%; vertical-align: middle; margin-left: 5px;"></span> ${fiberColor}</p>`;
+        
+        if (group) {
+            resultHTML += `<p style="margin: 5px 0; font-weight: 600; opacity: 0.9;">Grupo <span style="display: inline-block; width: 20px; height: 20px; background: ${getFiberColorCode(group)}; border-radius: 50%; vertical-align: middle; margin-left: 5px;"></span> ${group}</p>`;
+        }
+        
+        document.getElementById('fusionResult').innerHTML = resultHTML;
+        
+        // Alterar cor do card para corresponder à cor da fibra
+        const resultDisplay = document.getElementById('fusionResultDisplay');
+        const fiberColorHex = getFiberColorCode(fiberColor);
+        resultDisplay.style.background = `linear-gradient(135deg, ${fiberColorHex}, ${adjustColor(fiberColorHex, 20)})`;
+        
+        // Ajustar cor da fonte para fibra branca
+        if (fiberColor === 'Branco') {
+            resultDisplay.style.color = '#000000';
+        } else {
+            resultDisplay.style.color = '#ffffff';
+        }
+    }
+
+    function getFiberColorCode(colorName) {
+        const colorMap = {
+            'Azul': '#0066cc',
+            'Laranja': '#ff6600',
+            'Verde': '#00cc66',
+            'Marrom': '#8b4513',
+            'Cinza': '#808080',
+            'Branco': '#ffffff',
+            'Vermelho': '#cc0000',
+            'Preto': '#000000'
+        };
+        return colorMap[colorName] || '#cccccc';
+    }
+
+    function adjustColor(hex, percent) {
+        // Converter hex para RGB
+        const num = parseInt(hex.replace('#', ''), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = (num >> 16) + amt;
+        const G = (num >> 8 & 0x00FF) + amt;
+        const B = (num & 0x0000FF) + amt;
+        
+        // Garantir que os valores estejam no intervalo 0-255
+        const newR = Math.min(255, Math.max(0, R));
+        const newG = Math.min(255, Math.max(0, G));
+        const newB = Math.min(255, Math.max(0, B));
+        
+        // Converter de volta para hex
+        return '#' + (0x1000000 + newR * 0x10000 + newG * 0x100 + newB).toString(16).slice(1);
+    }
+
+    function goToDGOICStep2() {
+        const num = parseInt(document.getElementById('numSP').value);
+        if (isNaN(num) || num < 1 || num > 12) { alert('Quantidade de SP inválida. Informe um valor de 1 a 12.'); return; }
+        const container = document.getElementById('spInputs');
+        container.innerHTML = '';
+        for (let i = 1; i <= num; i++) {
+            container.innerHTML += `
+                <div class="dgoi-card">
+                    <h4><span>📦 SP #${i}</span></h4>
+                    <div class="input-group">
+                        <label>Número do SP</label>
+                        <div class="input-wrapper"><input type="number" class="sp-num" placeholder="" onchange="validateSPNumbers()"></div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div class="input-group" style="margin-bottom:0">
+                            <label>SS de:</label>
+                            <div class="input-wrapper">
+                                <select class="sp-ss-start" onchange="calculateSSCount(${i})">
+                                    <option value="">Selecione...</option>
+                                    <option value="1">SS 1</option>
+                                    <option value="2">SS 2</option>
+                                    <option value="3">SS 3</option>
+                                    <option value="4">SS 4</option>
+                                    <option value="5">SS 5</option>
+                                    <option value="6">SS 6</option>
+                                    <option value="7">SS 7</option>
+                                    <option value="8">SS 8</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="input-group" style="margin-bottom:0">
+                            <label>Até o SS:</label>
+                            <div class="input-wrapper">
+                                <select class="sp-ss-end" onchange="calculateSSCount(${i})">
+                                    <option value="">Selecione...</option>
+                                    <option value="1">SS 1</option>
+                                    <option value="2">SS 2</option>
+                                    <option value="3">SS 3</option>
+                                    <option value="4">SS 4</option>
+                                    <option value="5">SS 5</option>
+                                    <option value="6">SS 6</option>
+                                    <option value="7">SS 7</option>
+                                    <option value="8">SS 8</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Início da contagem do SS</label>
+                        <div class="input-wrapper">
+                            <select class="sp-start-fiber" onchange="calculateSSCount(${i})">
+                                <option value="">Selecione...</option>
+                                <option value="1">1</option>
+                                <option value="9">9</option>
+                                <option value="17">17</option>
+                                <option value="25">25</option>
+                                <option value="33">33</option>
+                                <option value="41">41</option>
+                                <option value="49">49</option>
+                                <option value="57">57</option>
+                                <option value="65">65</option>
+                                <option value="73">73</option>
+                                <option value="81">81</option>
+                                <option value="89">89</option>
+                                <option value="97">97</option>
+                                <option value="105">105</option>
+                                <option value="113">113</option>
+                                <option value="121">121</option>
+                                <option value="129">129</option>
+                                <option value="137">137</option>
+                                <option value="145">145</option>
+                                <option value="153">153</option>
+                                <option value="161">161</option>
+                                <option value="169">169</option>
+                                <option value="177">177</option>
+                                <option value="185">185</option>
+                                <option value="193">193</option>
+                                <option value="201">201</option>
+                                <option value="209">209</option>
+                                <option value="217">217</option>
+                                <option value="225">225</option>
+                                <option value="233">233</option>
+                                <option value="241">241</option>
+                                <option value="249">249</option>
+                                <option value="257">257</option>
+                                <option value="265">265</option>
+                                <option value="273">273</option>
+                                <option value="281">281</option>
+                                <option value="289">289</option>
+                                <option value="297">297</option>
+                                <option value="305">305</option>
+                                <option value="313">313</option>
+                                <option value="321">321</option>
+                                <option value="329">329</option>
+                                <option value="337">337</option>
+                                <option value="345">345</option>
+                                <option value="353">353</option>
+                                <option value="361">361</option>
+                                <option value="369">369</option>
+                                <option value="377">377</option>
+                                <option value="385">385</option>
+                                <option value="393">393</option>
+                                <option value="401">401</option>
+                                <option value="409">409</option>
+                                <option value="417">417</option>
+                                <option value="425">425</option>
+                                <option value="433">433</option>
+                                <option value="441">441</option>
+                                <option value="449">449</option>
+                                <option value="457">457</option>
+                                <option value="465">465</option>
+                                <option value="473">473</option>
+                                <option value="481">481</option>
+                                <option value="489">489</option>
+                                <option value="497">497</option>
+                                <option value="505">505</option>
+                                <option value="513">513</option>
+                                <option value="521">521</option>
+                                <option value="529">529</option>
+                                <option value="537">537</option>
+                                <option value="545">545</option>
+                                <option value="553">553</option>
+                                <option value="561">561</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="background: #e3f2fd; padding: 8px; border-radius: 8px; margin-top: 8px;">
+                        <p style="margin: 0; font-size: 0.8rem; color: #1976d2; font-weight: 600;">
+                            Total de SS: <span class="sp-ss-total" id="ssTotal${i}">0</span>
+                        </p>
+                    </div>
+                </div>`;
+        }
+        showStep('dgoiStep2');
+    }
+
+    function calculateSSCount(spIndex) {
+        const startSelect = document.querySelector(`#spInputs .dgoi-card:nth-child(${spIndex}) .sp-ss-start`);
+        const endSelect = document.querySelector(`#spInputs .dgoi-card:nth-child(${spIndex}) .sp-ss-end`);
+        const start = parseInt(startSelect.value) || 0;
+        const end = parseInt(endSelect.value) || 0;
+
+        // Limpar e repopular opções para 'Até o SS:' baseado no 'SS de:'
+        endSelect.innerHTML = '<option value="">Selecione...</option>';
+        for (let i = 1; i <= 8; i++) {
+            if (i >= start) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `SS ${i}`;
+                endSelect.appendChild(option);
+            }
+        }
+        
+        // Manter o valor selecionado anteriormente se ainda for válido
+        if (end >= start) {
+            endSelect.value = end;
+        } else {
+            endSelect.value = "";
+        }
+
+        if (start > 0 && end >= start) {
+            const total = (end - start) + 1;
+            document.getElementById(`ssTotal${spIndex}`).textContent = total;
+        } else {
+            document.getElementById(`ssTotal${spIndex}`).textContent = '0';
+        }
+    }
+
+    function validateSPNumbers() {
+        const values = Array.from(document.querySelectorAll('.sp-num')).map(i => i.value).filter(v => v !== "");
+        const hasDupes = new Set(values).size !== values.length;
+        document.getElementById('sp-error-dupe').style.display = hasDupes ? 'block' : 'none';
+        return !hasDupes;
+    }
+
+    function goToDGOICStep3() {
+        if (!validateSPNumbers()) { alert('Existem números de SP repetidos. Corrija para continuar.'); return; }
+        
+        // Validar se todos os SP têm configuração de SS válida
+        const spCards = document.querySelectorAll('#spInputs .dgoi-card');
+        let validConfig = true;
+        
+        for (let i = 0; i < spCards.length; i++) {
+            const start = parseInt(spCards[i].querySelector('.sp-ss-start').value) || 0;
+            const end = parseInt(spCards[i].querySelector('.sp-ss-end').value) || 0;
+            const startFiber = parseInt(spCards[i].querySelector('.sp-start-fiber').value) || 0;
+            
+            if (start < 1 || end < start || startFiber < 1) {
+                validConfig = false;
+                break;
+            }
+        }
+        
+        if (!validConfig) {
+            alert('Por favor, informe valores válidos para início da fibra e intervalo de SS em todos os SPs.');
+            return;
+        }
+        
+        const spNums = Array.from(document.querySelectorAll('.sp-num')).map(i => parseInt(i.value));
+        const ssStarts = Array.from(document.querySelectorAll('.sp-ss-start')).map(i => parseInt(i.value));
+        const ssEnds = Array.from(document.querySelectorAll('.sp-ss-end')).map(i => parseInt(i.value));
+        const startFibers = Array.from(document.querySelectorAll('.sp-start-fiber')).map(i => parseInt(i.value));
+        
+        // Criar configuração dos SPs com todos os SS
+        config.sps = [];
+        for (let i = 0; i < spNums.length; i++) {
+            const sp = {
+                number: spNums[i],
+                startFiber: startFibers[i],
+                ssStart: ssStarts[i],
+                ssEnd: ssEnds[i],
+                sss: []
+            };
+            
+            // Adicionar todos os SS deste SP
+            for (let ss = ssStarts[i]; ss <= ssEnds[i]; ss++) {
+                sp.sss.push({ id: ss, color: '' });
+            }
+            
+            config.sps.push(sp);
+        }
+        
+        // Ordenar SPs por número
+        config.sps.sort((a, b) => a.number - b.number);
+        
+        // Calcular total de SS
+        config.totalSS = config.sps.reduce((acc, sp) => acc + sp.sss.length, 0);
+        
+        // Gerar campos de cores sem exibir números dos SS
+        const container = document.getElementById('colorInputs');
+        container.innerHTML = '';
+        for (let i = 1; i <= config.totalSS; i++) {
+            container.innerHTML += `<div class="dgoi-card">
+                <h4><span>🎨</span> Cor ${i}</h4>
+                <div class="input-group">
+                    <label>Selecione a Cor</label>
+                    <div class="input-wrapper"><select class="global-color-select" onchange="updateColorOptions()"><option value="">Selecione...</option>${colorsList.map(c => `<option value="${c}">${c}</option>`).join('')}</select></div>
+                </div>
+            </div>`;
+        }
+        updateColorOptions();
+        showStep('dgoiStep3');
+    }
+
+    function updateColorOptions() {
+        const selects = document.querySelectorAll('.global-color-select');
+        const selectedColors = Array.from(selects).map(s => s.value).filter(v => v !== "");
+        selects.forEach(select => {
+            const currentValue = select.value;
+            let optionsHtml = '<option value="">Selecione...</option>';
+            colorsList.forEach(color => {
+                if (!selectedColors.includes(color) || color === currentValue) {
+                    optionsHtml += `<option value="${color}" ${color === currentValue ? 'selected' : ''}>${color}</option>`;
+                }
+            });
+            select.innerHTML = optionsHtml;
+        });
+    }
+
+    function goToDGOICStep4() {
+        const selects = document.querySelectorAll('.global-color-select');
+        if (Array.from(selects).some(s => s.value === "")) { alert("Selecione todas as cores."); return; }
+        
+        const selectedColors = Array.from(selects).map(s => s.value);
+        const orderedColors = [...selectedColors].sort((a, b) => colorsList.indexOf(a) - colorsList.indexOf(b));
+        
+        // Associar cores aos SS seguindo ordem: SP crescente, SS crescente
+        let colorIndex = 0;
+        config.sps.forEach(sp => {
+            sp.sss.forEach(ss => {
+                ss.color = orderedColors[colorIndex];
+                colorIndex++;
+            });
+        });
+        
+        // Preencher select de SPs para consulta
+        document.getElementById('targetSPSelect').innerHTML = config.sps.map(sp => `<option value="${sp.number}">SP ${sp.number}</option>`).join('');
+        showStep('dgoiStep4');
+    }
+
+    function calculateDGOIC() {
+        const targetSPNum = parseInt(document.getElementById('targetSPSelect').value);
+        const targetFiber = parseInt(document.getElementById('targetFiber').value);
+        const sp = config.sps.find(s => s.number === targetSPNum);
+        if (!sp) return;
+
+        if (isNaN(targetFiber)) {
+            alert('Informe um número de fibra válido.');
+            return;
+        }
+
+        const maxFiber = sp.startFiber + (sp.sss.length * 8) - 1;
+        if (targetFiber < sp.startFiber || targetFiber > maxFiber) {
+            document.getElementById('error4').style.display = 'block';
+            alert(`Fibra fora do intervalo deste SP. Intervalo: ${sp.startFiber} a ${maxFiber}.`);
+            return;
+        }
+        
+        // Calcular posição relativa da fibra considerando o início da contagem
+        const relativePosition = targetFiber - sp.startFiber + 1;
+        
+        // Encontrar qual SS contém a fibra (assumindo 8 fibras por SS)
+        const ssIndex = Math.floor((relativePosition - 1) / 8);
+        
+        if (ssIndex >= 0 && ssIndex < sp.sss.length && relativePosition > 0) {
+            document.getElementById('error4').style.display = 'none';
+            const ss = sp.sss[ssIndex];
+            const anilha = ((relativePosition - 1) % 8) + 1;
+            document.getElementById('resultContent').innerHTML = `<h2 style="margin:0; font-size:2.2rem;">Fibra ${targetFiber}</h2><p style="margin:10px 0 0; font-weight:600; opacity:0.9;">SP ${sp.number} | SS ${ss.id} | ${ss.color} | Anilha ${anilha}</p>`;
+            showStep('dgoiResult');
+        } else { 
+            document.getElementById('error4').style.display = 'block'; 
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="padding:30px 15px;">
+    <h1 class="mb-4">🔧 Admin — Quizzes do Aluno</h1>
+
+    <form method="post" class="mb-4">
+        <div class="row g-2 align-items-center">
+            <div class="col-auto">
+                <label for="login" class="visually-hidden">Login</label>
+                <input type="text" name="login" id="login" class="form-control" placeholder="Login do aluno (ex: RAFAEL)">
+            </div>
+            
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Buscar</button>
+            </div>
+            <div class="col-auto">
+                <a href="/admin" class="btn btn-outline-secondary">Voltar ao Admin</a>
+            </div>
+        </div>
+    </form>
+
+    {% if user %}
+    <h4>Aluno: {{ user.nome_completo }} ({{ user.login }})</h4>
+
+    {% if quizzes %}
+    <table class="table table-striped mt-3">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Título</th>
+                <th>Status</th>
+                <th>Última visualização</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for q in quizzes %}
+            <tr>
+                <td>{{ q.id }}</td>
+                <td>{{ q.titulo }}</td>
+                <td>
+                    {% if q.ja_concluiu %}
+                        <span class="badge bg-success">Concluído</span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark">Pendente</span>
+                    {% endif %}
+                </td>
+                <td>{% if q.ultima_visualizacao %}{{ q.ultima_visualizacao }}{% else %}-{% endif %}</td>
+                <td>
+                    <a href="/admin/conteudos/visualizar/{{ q.id }}" class="btn btn-sm btn-outline-primary">Abrir como aluno</a>
+                    {% if not q.ja_concluiu %}
+                    <form method="post" action="/admin/quizzes/complete" style="display:inline-block;">
+                        <input type="hidden" name="user_id" value="{{ user.id }}">
+                        <input type="hidden" name="conteudo_id" value="{{ q.id }}">
+                        <button type="submit" class="btn btn-sm btn-success">Marcar Concluído</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <div class="alert alert-info">Nenhum quiz disponível para este aluno.</div>
+    {% endif %}
+
+    {% endif %}
+
+</div>
+{% endblock %}

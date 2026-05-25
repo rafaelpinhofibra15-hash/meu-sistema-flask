@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sistema de Links{% endblock %}</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    {% block extra_css %}{% endblock %}
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #f5f6fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #1a1a1a;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            padding: 1rem 0;
+        }
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 22px;
+            color: white !important;
+            letter-spacing: -0.5px;
+        }
+        .nav-link {
+            color: rgba(255, 255, 255, 0.95) !important;
+            transition: all 0.3s;
+            margin-left: 20px;
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .nav-link:hover {
+            color: white !important;
+        }
+        .container-fluid {
+            padding: 35px 25px;
+        }
+        .card-body {
+            color: #212529 !important;
+        }
+        .card-body * {
+            color: inherit !important;
+        }
+        .card-body .badge {
+            color: white !important;
+        }
+        .card-body .btn {
+            color: inherit !important;
+        }
+        .card-body .btn-outline-danger {
+            color: #dc3545 !important;
+        }
+        .card-body .text-muted {
+            color: #6c757d !important;
+        }
+    </style>
+</head>
+<body>
+    {% block content %}{% endblock %}
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Mensagens Flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    {% for category, message in messages %}
+                        let icon = 'info';
+                        let title = 'Informação';
+                        
+                        if ('{{ category }}' === 'success') {
+                            icon = 'success';
+                            title = 'Sucesso!';
+                        } else if ('{{ category }}' === 'error') {
+                            icon = 'error';
+                            title = 'Erro!';
+                        } else if ('{{ category }}' === 'warning') {
+                            icon = 'warning';
+                            title = 'Atenção!';
+                        }
+                        
+                        Swal.fire({
+                            icon: icon,
+                            title: title,
+                            text: {{ message|tojson }},
+                            toast: true,
+                            position: 'top-end',
+                            showConfirmButton: false,
+                            timer: 5000,
+                            timerProgressBar: true,
+                            didOpen: (toast) => {
+                                toast.addEventListener('mouseenter', Swal.stopTimer);
+                                toast.addEventListener('mouseleave', Swal.resumeTimer);
+                            }
+                        });
+                    {% endfor %}
+                });
+            </script>
+        {% endif %}
+    {% endwith %}
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

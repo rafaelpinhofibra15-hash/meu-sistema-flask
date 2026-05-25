@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Admin - Dúvidas e Reclamações{% endblock %}
+
+{% block extra_css %}
+<style>
+.duvida-card {
+    border-left: 4px solid #007bff;
+    background: #f8f9fa;
+    color: #212529 !important;
+    margin-bottom: 15px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+.duvida-card * {
+    color: #212529 !important;
+}
+.duvida-card .badge {
+    color: white !important;
+}
+.duvida-card .btn {
+    color: inherit !important;
+}
+.duvida-card .btn-outline-danger {
+    color: #dc3545 !important;
+}
+.duvida-card .btn-responder {
+    color: white !important;
+}
+.duvida-card .text-muted {
+    color: #6c757d !important;
+}
+.duvida-card .alert-success {
+    color: #0f5132 !important;
+}
+.duvida-card .alert-success * {
+    color: #0f5132 !important;
+}
+.duvida-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.duvida-card.respondida {
+    border-left-color: #28a745;
+}
+.duvida-card.pendente {
+    border-left-color: #ffc107;
+}
+.status-badge {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+}
+.user-info {
+    background: #e9ecef;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+.stats-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+.stats-card h3 {
+    margin: 0;
+    font-size: 2rem;
+}
+.stats-card p {
+    margin: 0;
+    opacity: 0.9;
+}
+.order-btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+}
+.empty-state {
+    text-align: center;
+    padding: 40px;
+    color: #6c757d;
+}
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    color: #dee2e6;
+}
+.btn-responder {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    color: white;
+    transition: all 0.3s ease;
+}
+.btn-responder:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    color: white;
+}
+.nav-pills .nav-link {
+    border-radius: 20px;
+    padding: 8px 20px;
+    font-weight: 500;
+    color: #495057 !important;
+    background: #f8f9fa;
+    margin-right: 8px;
+}
+.nav-pills .nav-link.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white !important;
+}
+.nav-pills .nav-link:hover {
+    background: #e9ecef;
+    color: #212529 !important;
+}
+.nav-pills .nav-link.active:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white !important;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-comments text-primary"></i> Dúvidas e Reclamações
+                        <span class="badge bg-warning text-dark ms-2" style="font-size: 0.6em; vertical-align: middle;">
+                            {{ duvidas|selectattr('respondida', 'equalto', 0)|list|length }} não respondidas
+                        </span>
+                    </h2>
+                    <p class="text-muted mb-0">Gerencie as solicitações dos usuários</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('admin') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Voltar ao Admin
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estatísticas -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="stats-card">
+                <h3>{{ duvidas|length }}</h3>
+                <p>Total de Solicitações</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <h3>{{ duvidas|selectattr('respondida', 'equalto', 0)|list|length }}</h3>
+                <p>Aguardando Resposta</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <h3>{{ duvidas|selectattr('respondida', 'equalto', 1)|list|length }}</h3>
+                <p>Respondidas</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros e Ordenação -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <!-- Abas de Tipo -->
+            <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link {{ 'active' if tipo_filtro == 'todos' else '' }}" 
+                       href="{{ url_for('admin_duvidas_reclamacoes', tipo='todos', order=order) }}" role="tab">
+                        <i class="fas fa-list"></i> Todos
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link {{ 'active' if tipo_filtro == 'duvida' else '' }}" 
+                       href="{{ url_for('admin_duvidas_reclamacoes', tipo='duvida', order=order) }}" role="tab">
+                        <i class="fas fa-question-circle"></i> Dúvidas
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link {{ 'active' if tipo_filtro == 'reclamacao' else '' }}" 
+                       href="{{ url_for('admin_duvidas_reclamacoes', tipo='reclamacao', order=order) }}" role="tab">
+                        <i class="fas fa-exclamation-triangle"></i> Reclamações
+                    </a>
+                </li>
+            </ul>
+
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">
+                                <i class="fas fa-filter"></i> Ordenar por:
+                            </h6>
+                        </div>
+                        <div class="btn-group" role="group">
+                            <a href="{{ url_for('admin_duvidas_reclamacoes', tipo=tipo_filtro, order='desc') }}" 
+                               class="btn btn-sm btn-outline-primary order-btn {{ 'active' if order == 'desc' else '' }}">
+                                <i class="fas fa-sort-amount-down"></i> Mais Novo
+                            </a>
+                            <a href="{{ url_for('admin_duvidas_reclamacoes', tipo=tipo_filtro, order='asc') }}" 
+                               class="btn btn-sm btn-outline-primary order-btn {{ 'active' if order == 'asc' else '' }}">
+                                <i class="fas fa-sort-amount-up"></i> Mais Antigo
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Dúvidas/Reclamações -->
+    <div class="row">
+        <div class="col-12">
+            {% if duvidas %}
+                {% for duvida in duvidas %}
+                <div class="duvida-card {{ 'respondida' if duvida.respondida else 'pendente' }}" 
+                     onclick="window.location.href='{{ url_for('ver_duvida_reclamacao', duvida_id=duvida.id) }}'">
+                    <div class="card-body" style="color: #212529 !important;">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h6 class="card-title mb-1">
+                                    <i class="fas fa-tag text-secondary"></i> {{ duvida.categoria_nome }}
+                                </h6>
+                                <div class="user-info small">
+                                    <i class="fas fa-user"></i> <strong>{{ duvida.nome_completo }}</strong>
+                                    <br>
+                                    <span class="text-muted">
+                                        <i class="fas fa-id-badge"></i> {{ duvida.login }} 
+                                        <span class="ms-2">
+                                            <i class="fas fa-users"></i> <strong>Turma:</strong> {{ duvida.turma }}
+                                        </span>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="status-badge badge {{ 'bg-success' if duvida.respondida else 'bg-warning' }}">
+                                    {{ 'Respondida' if duvida.respondida else 'Aguardando' }}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="small text-muted mb-2">
+                            <i class="fas fa-calendar"></i> {{ duvida.data_criacao[:10]|format_date_br }}
+                            {% if duvida.respondida %}
+                            <span class="ms-3">
+                                <i class="fas fa-reply"></i> Respondida em: {{ duvida.data_resposta[:10]|format_date_br }}
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        {% if duvida.respondida %}
+                        <div class="alert alert-success mt-2 mb-0">
+                            <h6 class="mb-1"><i class="fas fa-reply"></i> Resposta:</h6>
+                            <p class="mb-0">{{ duvida.resposta[:100] }}{% if duvida.resposta|length > 100 %}...{% endif %}</p>
+                        </div>
+                        <div class="text-end mt-2">
+                            <a href="{{ url_for('excluir_duvida_reclamacao', duvida_id=duvida.id) }}" 
+                               class="btn btn-sm btn-outline-danger"
+                               onclick="event.stopPropagation(); return confirm('Tem certeza que deseja excluir esta dúvida/reclamação?');">
+                                <i class="fas fa-trash"></i> Excluir
+                            </a>
+                        </div>
+                        {% else %}
+                        <div class="text-end mt-2">
+                            <button class="btn btn-sm btn-responder me-2" 
+                                    onclick="event.stopPropagation(); window.location.href='{{ url_for('ver_duvida_reclamacao', duvida_id=duvida.id) }}'">
+                                <i class="fas fa-reply"></i> Responder
+                            </button>
+                            <a href="{{ url_for('excluir_duvida_reclamacao', duvida_id=duvida.id) }}" 
+                               class="btn btn-sm btn-outline-danger"
+                               onclick="event.stopPropagation(); return confirm('Tem certeza que deseja excluir esta dúvida/reclamação?');">
+                                <i class="fas fa-trash"></i> Excluir
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <h5>Nenhuma solicitação encontrada</h5>
+                <p>Não há dúvidas ou reclamações no momento.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Adicionar efeito de hover nos cards
+    const cards = document.querySelectorAll('.duvida-card');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.cursor = 'pointer';
+        });
+    });
+});
+</script>
+{% endblock %}

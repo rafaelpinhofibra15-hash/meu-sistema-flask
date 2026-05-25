@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Gerenciar Conteúdos{% endblock %}
+
+{% block extra_css %}
+<style>
+.conteudo-card {
+    border-left: 4px solid #667eea;
+    background: #f8f9fa;
+    margin-bottom: 15px;
+    transition: all 0.3s ease;
+}
+.conteudo-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.conteudo-card.quiz {
+    border-left-color: #28a745;
+}
+.conteudo-card.inativo {
+    opacity: 0.6;
+    border-left-color: #6c757d;
+}
+.status-badge {
+    font-size: 0.75rem;
+}
+.tipo-badge {
+    font-size: 0.8rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                <i class="fas fa-bullhorn text-primary"></i> Gerenciar Conteúdos
+            </h2>
+            <p class="text-muted mb-0">Crie e gerencie mensagens e quizzes para os usuários</p>
+        </div>
+        <div class="btn-group">
+            <a href="{{ url_for('criar_conteudo') }}" class="btn btn-success">
+                <i class="fas fa-file-alt"></i> Novo Texto
+            </a>
+            <a href="{{ url_for('criar_quiz') }}" class="btn btn-primary">
+                <i class="fas fa-question-circle"></i> Novo Quiz
+            </a>
+        </div>
+    </div>
+
+    <!-- Resumo -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-primary">{{ conteudos|length }}</h3>
+                    <p class="text-muted mb-0">Total de Conteúdos</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-success">{{ conteudos|selectattr('tipo', 'equalto', 'texto')|list|length }}</h3>
+                    <p class="text-muted mb-0">Textos Informativos</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-info">{{ conteudos|selectattr('tipo', 'equalto', 'quiz')|list|length }}</h3>
+                    <p class="text-muted mb-0">Quizzes</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Conteúdos -->
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-list"></i> Conteúdos Cadastrados</h5>
+        </div>
+        <div class="card-body">
+            {% if conteudos %}
+                {% for conteudo in conteudos %}
+                <div class="card conteudo-card {{ conteudo.tipo }} {{ 'inativo' if not conteudo.ativo }}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h5 class="card-title mb-1">
+                                    {% if conteudo.tipo == 'texto' %}
+                                        <i class="fas fa-file-alt text-success"></i>
+                                    {% else %}
+                                        <i class="fas fa-question-circle text-info"></i>
+                                    {% endif %}
+                                    {{ conteudo.titulo }}
+                                </h5>
+                                <div class="small text-muted">
+                                    <span class="badge tipo-badge bg-{{ 'success' if conteudo.tipo == 'texto' else 'info' }}">
+                                        {{ 'Texto' if conteudo.tipo == 'texto' else 'Quiz' }}
+                                    </span>
+                                    <span class="badge status-badge bg-{{ 'success' if conteudo.ativo else 'secondary' }} ms-1">
+                                        {{ 'Ativo' if conteudo.ativo else 'Inativo' }}
+                                    </span>
+                                    <span class="badge bg-warning text-dark ms-1">
+                                        {{ conteudo.regra_exibicao|replace('_', ' ')|title }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('visualizar_conteudo_admin', conteudo_id=conteudo.id) }}" 
+                                   class="btn btn-outline-success" title="Visualizar Conteúdo">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if conteudo.tipo == 'quiz' %}
+                                <a href="{{ url_for('relatorio_quiz', conteudo_id=conteudo.id) }}" 
+                                   class="btn btn-outline-info" title="Ver Respostas">
+                                    <i class="fas fa-chart-bar"></i>
+                                </a>
+                                {% endif %}
+                                <a href="{{ url_for('editar_conteudo', conteudo_id=conteudo.id) }}" 
+                                   class="btn btn-outline-primary" title="Editar">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{{ url_for('duplicar_conteudo', conteudo_id=conteudo.id) }}" 
+                                   class="btn btn-outline-warning" 
+                                   onclick="return confirm(&quot;Duplicar este conteúdo? Uma cópia será criada com (Cópia) no título.&quot;);"
+                                   title="Duplicar">
+                                    <i class="fas fa-copy"></i>
+                                </a>
+                                <a href="{{ url_for('excluir_conteudo', conteudo_id=conteudo.id) }}" 
+                                   class="btn btn-outline-danger" 
+                                   onclick="return confirm('Tem certeza que deseja excluir este conteúdo?');"
+                                   title="Excluir">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="small text-muted">
+                            <i class="fas fa-sort-numeric-down"></i> Ordem: {{ conteudo.ordem }}
+                            {% if conteudo.regra_exibicao == 'cada_x_acessos' %}
+                                | <i class="fas fa-redo"></i> A cada {{ conteudo.intervalo_acessos }} acessos
+                            {% endif %}
+                            {% if conteudo.regra_exibicao == 'cada_x_dias' %}
+                                | <i class="fas fa-calendar-alt"></i> A cada {{ conteudo.intervalo_dias }} dia(s)
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">Nenhum conteúdo cadastrado</h5>
+                    <p class="text-muted">Clique em "Novo Texto" ou "Novo Quiz" para criar conteúdos.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Link para relatórios -->
+    <div class="mt-4 text-center">
+        <a href="{{ url_for('relatorios_conteudos') }}" class="btn btn-outline-primary">
+            <i class="fas fa-chart-line"></i> Ver Relatórios de Interações
+        </a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Texto Informativo{% endblock %}
+
+{% block extra_css %}
+<style>
+.tela-item {
+    border: 2px dashed #dee2e6;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    background: #f8f9fa;
+}
+.tela-item.filled {
+    border-style: solid;
+    border-color: #28a745;
+    background: #fff;
+}
+.btn-add-tela {
+    border: 2px dashed #28a745;
+    color: #28a745;
+    background: transparent;
+    padding: 15px;
+    width: 100%;
+    border-radius: 8px;
+    transition: all 0.3s;
+}
+.btn-add-tela:hover {
+    background: #28a745;
+    color: white;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="mb-4">
+        <h2 class="mb-1">
+            <i class="fas fa-edit text-success"></i> Editar Texto Informativo
+        </h2>
+        <p class="text-muted">Edite o conteúdo de texto informativo</p>
+    </div>
+
+    <form method="POST" id="conteudoForm" enctype="multipart/form-data">
+        <!-- Configurações Básicas -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-cog"></i> Configurações</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="titulo" class="form-label">
+                                <i class="fas fa-heading"></i> Título do Conteúdo *
+                            </label>
+                            <input type="text" class="form-control" id="titulo" name="titulo" required
+                                   value="{{ conteudo.titulo }}">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="ordem" class="form-label">
+                                <i class="fas fa-sort-numeric-down"></i> Ordem
+                            </label>
+                            <input type="number" class="form-control" id="ordem" name="ordem" 
+                                   value="{{ conteudo.ordem }}" min="0">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="regra_exibicao" class="form-label">
+                                <i class="fas fa-eye"></i> Quando Exibir *
+                            </label>
+                            <select class="form-select" id="regra_exibicao" name="regra_exibicao" required onchange="toggleIntervalo()">
+                                <option value="primeiro_acesso" {% if conteudo.regra_exibicao == 'primeiro_acesso' %}selected{% endif %}>Primeiro acesso</option>
+                                <option value="segundo_acesso" {% if conteudo.regra_exibicao == 'segundo_acesso' %}selected{% endif %}>Segundo acesso</option>
+                                <option value="cada_x_acessos" {% if conteudo.regra_exibicao == 'cada_x_acessos' %}selected{% endif %}>A cada X acessos</option>
+                                <option value="cada_x_dias" {% if conteudo.regra_exibicao == 'cada_x_dias' %}selected{% endif %}>A cada X dias</option>
+                                <option value="sempre" {% if conteudo.regra_exibicao == 'sempre' %}selected{% endif %}>Sempre após login</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Intervalo de Acessos -->
+                <div class="row" id="intervaloAcessosRow" {% if conteudo.regra_exibicao != 'cada_x_acessos' %}style="display: none;"{% endif %}">
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="intervalo_acessos" class="form-label">
+                                <i class="fas fa-redo"></i> Intervalo de Acessos
+                            </label>
+                            <input type="number" class="form-control" id="intervalo_acessos" name="intervalo_acessos" 
+                                   value="{{ conteudo.intervalo_acessos or 1 }}" min="1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Intervalo de Dias -->
+                <div class="row" id="intervaloDiasRow" {% if conteudo.regra_exibicao != 'cada_x_dias' %}style="display: none;"{% endif %}">
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="intervalo_dias" class="form-label">
+                                <i class="fas fa-calendar-alt"></i> Intervalo em Dias
+                            </label>
+                            <input type="number" class="form-control" id="intervalo_dias" name="intervalo_dias" 
+                                   value="{{ conteudo.intervalo_dias or 1 }}" min="1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status Ativo -->
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="ativo" name="ativo" 
+                                       {% if conteudo.ativo %}checked{% endif %}>
+                                <label class="form-check-label" for="ativo">
+                                    <i class="fas fa-power-off"></i> Conteúdo Ativo
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Permissões de Acesso -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-users"></i> Permissões de Acesso</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">Selecione quais perfis de usuários terão acesso a este conteúdo:</p>
+                <div class="row">
+                    {% for perfil in perfis_list %}
+                    <div class="col-md-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="perfis" value="{{ perfil }}" id="perfil_{{ perfil }}"
+                                {% if permissoes %}
+                                    {% for p in permissoes %}
+                                        {% if p.perfil == perfil %}checked{% endif %}
+                                    {% endfor %}
+                                {% endif %}>
+                            <label class="form-check-label" for="perfil_{{ perfil }}">
+                                {{ perfil | title }}
+                            </label>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <small class="form-text text-muted">
+                    <i class="fas fa-info-circle"></i> Se nenhum perfil for selecionado, o conteúdo ficará disponível para todos.
+                </small>
+            </div>
+        </div>
+
+        <!-- Telas do Conteúdo -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-desktop"></i> Telas do Conteúdo</h5>
+                <span class="badge bg-light text-dark" id="contadorTelas">{{ conteudo.telas|length if conteudo.telas else 0 }} tela(s)</span>
+            </div>
+            <div class="card-body" id="telasContainer" data-tela-count="{{ conteudo.telas|length if conteudo.telas else 0 }}">
+                {% if conteudo.telas %}
+                    {% for tela in conteudo.telas %}
+                    <div class="tela-item mb-4 p-3 border rounded" data-tela-id="{{ tela.id }}">
+                        <input type="hidden" name="tela_id[]" value="{{ tela.id }}">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6><i class="fas fa-window-maximize"></i> Tela {{ loop.index }}</h6>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="removerTela(this)">
+                                <i class="fas fa-trash"></i> Remover Tela
+                            </button>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="form-label">Título da Tela</label>
+                            <input type="text" class="form-control" name="tela_titulo[]" value="{{ tela.titulo or '' }}">
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="form-label">Conteúdo *</label>
+                            <textarea class="form-control" name="tela_conteudo[]" rows="6" required>{{ tela.conteudo }}</textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">
+                                <i class="fas fa-image"></i> Imagem (opcional)
+                            </label>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <input type="file" class="form-control mb-2" name="tela_imagem_file[]" accept="image/*">
+                                    <input type="hidden" name="tela_imagem[]" value="{{ tela.imagem_url or '' }}">
+                                    <small class="form-text text-muted">Ou URL da imagem:</small>
+                                    <input type="url" class="form-control" name="tela_imagem_url[]" value="{{ tela.imagem_url or '' }}" placeholder="https://exemplo.com/imagem.jpg">
+                                </div>
+                                <div class="col-md-6">
+                                    {% if tela.imagem_url %}
+                                        {% if tela.imagem_url.startswith('/uploads/') %}
+                                            <img src="{{ tela.imagem_url }}" class="img-fluid rounded" style="max-height: 100px;" alt="Imagem atual">
+                                        {% elif tela.imagem_url.startswith('http') %}
+                                            <img src="{{ tela.imagem_url }}" class="img-fluid rounded" style="max-height: 100px;" alt="Imagem atual" onerror="this.style.display='none'">
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <button type="button" class="btn btn-success btn-add-tela" onclick="adicionarTela()">
+                    <i class="fas fa-plus"></i> Adicionar Nova Tela
+                </button>
+            </div>
+        </div>
+
+        <!-- Botões -->
+        <div class="d-flex justify-content-between">
+            <a href="{{ url_for('admin_conteudos') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Voltar
+            </a>
+            <button type="submit" class="btn btn-success btn-lg">
+                <i class="fas fa-save"></i> Salvar Alterações
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleIntervalo() {
+    const regra = document.getElementById('regra_exibicao').value;
+    const intervaloAcessosRow = document.getElementById('intervaloAcessosRow');
+    const intervaloDiasRow = document.getElementById('intervaloDiasRow');
+
+    intervaloAcessosRow.style.display = 'none';
+    intervaloDiasRow.style.display = 'none';
+
+    if (regra === 'cada_x_acessos') {
+        intervaloAcessosRow.style.display = 'block';
+    } else if (regra === 'cada_x_dias') {
+        intervaloDiasRow.style.display = 'block';
+    }
+}
+
+let telaCounter = parseInt(document.getElementById('telasContainer').dataset.telaCount) || 0;
+
+function adicionarTela() {
+    telaCounter++;
+    const container = document.getElementById('telasContainer');
+    const novaTela = document.createElement('div');
+    novaTela.className = 'tela-item mb-4 p-3 border rounded';
+    novaTela.innerHTML = `
+        <input type="hidden" name="tela_id[]" value="new_${telaCounter}">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6><i class="fas fa-window-maximize"></i> Nova Tela ${telaCounter}</h6>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removerTela(this)">
+                <i class="fas fa-trash"></i> Remover Tela
+            </button>
+        </div>
+
+        <div class="form-group mb-3">
+            <label class="form-label">Título da Tela</label>
+            <input type="text" class="form-control" name="tela_titulo[]" placeholder="Título opcional">
+        </div>
+
+        <div class="form-group mb-3">
+            <label class="form-label">Conteúdo *</label>
+            <textarea class="form-control" name="tela_conteudo[]" rows="6" required
+                      placeholder="Digite o conteúdo desta tela..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">
+                <i class="fas fa-image"></i> Imagem (opcional)
+            </label>
+            <div class="row">
+                <div class="col-md-6">
+                    <input type="file" class="form-control mb-2" name="tela_imagem_file[]" accept="image/*">
+                    <small class="form-text text-muted">Ou URL da imagem:</small>
+                    <input type="url" class="form-control" name="tela_imagem_url[]" placeholder="https://exemplo.com/imagem.jpg">
+                    <input type="hidden" name="tela_imagem[]" value="">
+                </div>
+            </div>
+        </div>
+    `;
+    container.appendChild(novaTela);
+    atualizarContador();
+}
+
+function removerTela(botao) {
+    const telaItem = botao.closest('.tela-item');
+    const telaIdInput = telaItem.querySelector('input[name="tela_id[]"]');
+    const telaId = telaIdInput.value;
+
+    if (telaId && !telaId.startsWith('new_')) {
+        // Tela existente - marcar para exclusão
+        telaIdInput.value = 'delete_' + telaId;
+        telaItem.style.display = 'none';
+        telaItem.classList.add('tela-excluida');
+    } else {
+        // Nova tela - remover do DOM
+        telaItem.remove();
+    }
+    atualizarContador();
+}
+
+function atualizarContador() {
+    const telas = document.querySelectorAll('.tela-item:not(.tela-excluida)');
+    const contador = document.getElementById('contadorTelas');
+    contador.textContent = telas.length + ' tela(s)';
+}
+</script>
+{% endblock %}

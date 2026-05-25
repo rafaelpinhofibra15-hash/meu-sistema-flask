@@ -1,0 +1,3 @@
+
+
+python "c:\Users\ICOMON\Documents\LINKS IMPORTANTES\scripts\update_bulk_url.py"

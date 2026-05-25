@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Admin - Detalhes da Solicitação{% endblock %}
+
+{% block extra_css %}
+<style>
+.duvida-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 10px 10px 0 0;
+    padding: 20px;
+}
+.user-info {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+.resposta-card {
+    background: #d4edda;
+    border-left: 4px solid #28a745;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+.topico-card {
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    background: #fff;
+}
+.topico-card h6 {
+    color: #495057;
+    border-bottom: 2px solid #e9ecef;
+    padding-bottom: 8px;
+    margin-bottom: 15px;
+}
+.resposta-texto {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 10px;
+}
+.btn-responder {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    color: white;
+    padding: 12px 30px;
+    border-radius: 25px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+.btn-responder:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    color: white;
+}
+.status-badge {
+    font-size: 0.9rem;
+    padding: 0.5rem 1rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-comments text-primary"></i> Detalhes da Solicitação
+                    </h2>
+                    <p class="text-muted mb-0">Visualize e responda a dúvida/reclamação do usuário</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('admin_duvidas_reclamacoes') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Voltar
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Informações da Solicitação -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="duvida-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="mb-1">
+                                <i class="fas fa-tag"></i> {{ duvida.categoria_nome }}
+                            </h4>
+                            <p class="mb-0 opacity-75">Solicitação #{{ duvida.id }}</p>
+                        </div>
+                        <div>
+                            <span class="status-badge badge {{ 'bg-success' if duvida.respondida else 'bg-warning' }}">
+                                {{ 'Respondida' if duvida.respondida else 'Aguardando Resposta' }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <!-- Informações do Usuário -->
+                    <div class="user-info">
+                        <h6><i class="fas fa-user"></i> Informações do Usuário</h6>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <strong>Nome:</strong> {{ duvida.nome_completo }}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Login:</strong> {{ duvida.login }}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Turma:</strong> 
+                                <span class="badge bg-info text-white">{{ duvida.turma }}</span>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-md-6">
+                                <strong>Data da Solicitação:</strong> {{ duvida.data_criacao[:10]|format_date_br }}
+                            </div>
+                            {% if duvida.respondida %}
+                            <div class="col-md-6">
+                                <strong>Data da Resposta:</strong> {{ duvida.data_resposta[:10]|format_date_br }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Respostas dos Tópicos -->
+                    <h6 class="mb-3"><i class="fas fa-question-circle"></i> Campos Preenchidos</h6>
+                    {% if duvida.respostas %}
+                        {% for resposta in duvida.respostas %}
+                        <div class="topico-card">
+                            <h6>{{ resposta.titulo }}</h6>
+                            
+                            {% if resposta.tipo == 'texto' %}
+                                {% if resposta.resposta_texto %}
+                                <div class="resposta-texto">
+                                    <i class="fas fa-comment text-primary"></i> {{ resposta.resposta_texto }}
+                                </div>
+                                {% else %}
+                                <p class="text-muted">Não respondido</p>
+                                {% endif %}
+                                
+                            {% elif resposta.tipo == 'alternativa' %}
+                                {% if resposta.resposta_opcao %}
+                                <div class="resposta-texto">
+                                    <i class="fas fa-check-circle text-success"></i> 
+                                    <strong>Opção selecionada:</strong> {{ resposta.resposta_opcao }}
+                                </div>
+                                {% else %}
+                                <p class="text-muted">Não respondido</p>
+                                {% endif %}
+                                
+                            {% elif resposta.tipo == 'combinado' %}
+                                <div class="row">
+                                    {% if resposta.resposta_opcao %}
+                                    <div class="col-md-6">
+                                        <div class="resposta-texto">
+                                            <i class="fas fa-check-circle text-success"></i> 
+                                            <strong>Opção:</strong> {{ resposta.resposta_opcao }}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    {% if resposta.resposta_texto %}
+                                    <div class="col-md-6">
+                                        <div class="resposta-texto">
+                                            <i class="fas fa-comment text-primary"></i> 
+                                            <strong>Comentário:</strong> {{ resposta.resposta_texto }}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% if not resposta.resposta_opcao and not resposta.resposta_texto %}
+                                <p class="text-muted">Não respondido</p>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> Nenhum campo foi preenchido pelo usuário.
+                    </div>
+                    {% endif %}
+
+                    <!-- Resposta Administrativa -->
+                    {% if duvida.respondida %}
+                    <div class="resposta-card">
+                        <h6><i class="fas fa-reply"></i> Resposta Enviada</h6>
+                        <p class="mb-0">{{ duvida.resposta }}</p>
+                    </div>
+                    {% else %}
+                    <!-- Formulário de Resposta -->
+                    <div class="card border-primary">
+                        <div class="card-header bg-primary text-white">
+                            <h6 class="mb-0"><i class="fas fa-reply"></i> Enviar Resposta</h6>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('responder_duvida_reclamacao') }}">
+                                <input type="hidden" name="duvida_id" value="{{ duvida.id }}">
+                                
+                                <div class="form-group mb-3">
+                                    <label for="resposta" class="form-label">Sua resposta:</label>
+                                    <textarea class="form-control" 
+                                              id="resposta" 
+                                              name="resposta" 
+                                              rows="5" 
+                                              required
+                                              placeholder="Digite sua resposta para o usuário..."></textarea>
+                                </div>
+                                
+                                <div class="text-end">
+                                    <button type="submit" class="btn btn-responder">
+                                        <i class="fas fa-paper-plane"></i> Enviar Resposta
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-resize do textarea
+    const textarea = document.getElementById('resposta');
+    if (textarea) {
+        textarea.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = this.scrollHeight + 'px';
+        });
+    }
+});
+</script>
+{% endblock %}

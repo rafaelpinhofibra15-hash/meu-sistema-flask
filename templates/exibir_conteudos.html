@@ -1,0 +1,688 @@
+{% extends "base.html" %}
+
+{% block title %}Conteúdos{% endblock %}
+
+{% block extra_css %}
+<style>
+body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+}
+.conteudo-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+.conteudo-card {
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    overflow: hidden;
+}
+.conteudo-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px 30px;
+}
+.conteudo-body {
+    padding: 30px;
+}
+.tela-conteudo {
+    font-size: 1.1rem;
+    line-height: 1.8;
+}
+.tela-conteudo img {
+    max-width: 100%;
+    border-radius: 8px;
+    margin: 15px 0;
+}
+.quiz-pergunta {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+/* Garantir que HTML dentro da pergunta seja exibido corretamente */
+.quiz-pergunta > * {
+    display: block;
+    margin: initial;
+    padding: initial;
+}
+
+.quiz-pergunta h1 {
+    color: #1f3c88;
+    font-size: 18px;
+    margin: 0 0 12px 0;
+    border-bottom: 2px solid #1f3c88;
+    padding-bottom: 6px;
+}
+
+.quiz-pergunta .container {
+    max-width: 650px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 16px 20px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.quiz-pergunta img {
+    max-width: 100%;
+    border-radius: 8px;
+    margin: 15px 0;
+}
+.opcao-resposta {
+    border: 2px solid #e9ecef;
+    border-radius: 10px;
+    padding: 15px 20px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+}
+.opcao-resposta:hover {
+    border-color: #667eea;
+    background: #f8f9ff;
+}
+.opcao-resposta.selected {
+    border-color: #667eea;
+    background: #667eea;
+    color: white;
+}
+.opcao-resposta img {
+    max-width: 100px;
+    max-height: 100px;
+    border-radius: 6px;
+    margin-right: 15px;
+}
+.opcao-letra {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: #e9ecef;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    margin-right: 15px;
+    flex-shrink: 0;
+}
+.opcao-resposta.selected .opcao-letra {
+    background: white;
+    color: #667eea;
+}
+.btn-acao {
+    padding: 12px 40px;
+    border-radius: 25px;
+    font-weight: 600;
+    font-size: 1rem;
+}
+.progresso-container {
+    background: #e9ecef;
+    border-radius: 10px;
+    height: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+.progresso-bar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.3s;
+}
+.contador-telas {
+    text-align: center;
+    color: #6c757d;
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+}
+
+/* Estilos para tela inicial do quiz */
+.quiz-start-container {
+    max-width: 500px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    padding: 40px;
+    text-align: center;
+}
+
+.quiz-start-header {
+    margin-bottom: 30px;
+}
+
+.quiz-start-header h2 {
+    color: #1f3c88;
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.quiz-start-header p {
+    color: #6c757d;
+    font-size: 1.1rem;
+    line-height: 1.6;
+}
+
+.btn-quiz-start {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border: none;
+    padding: 15px 50px;
+    border-radius: 30px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: white;
+    transition: all 0.3s;
+    box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+}
+
+.btn-quiz-start:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+}
+
+.btn-quiz-start:active {
+    transform: translateY(0);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5 conteudo-container">
+    {% set conteudo = conteudos[indice] %}
+    
+    <div class="conteudo-card">
+        <!-- Header -->
+        <div class="conteudo-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="mb-1">
+                        {% if conteudo.tipo == 'texto' %}
+                            <i class="fas fa-file-alt"></i>
+                        {% else %}
+                            <i class="fas fa-question-circle"></i>
+                        {% endif %}
+                        {{ conteudo.titulo }}
+                    </h4>
+                    <small>{{ conteudos|length }} conteúdo(s) para visualizar</small>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-light text-dark">
+                        {{ indice + 1 }} de {{ conteudos|length }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Progresso -->
+        <div class="px-4 pt-4">
+            <div class="progresso-container">
+                <div class="progresso-bar" style="width: {{ ((indice + 1) / conteudos|length * 100)|int }}%"></div>
+            </div>
+        </div>
+        
+        <!-- Body -->
+        <div class="conteudo-body">
+            {% if conteudo.tipo == 'texto' %}
+                <!-- Conteúdo tipo Texto -->
+                {% set tela = conteudo.telas[0] if conteudo.telas else none %}
+                
+                {% if tela %}
+                    {% if tela.titulo %}
+                        <h5 class="text-primary mb-3">{{ tela.titulo }}</h5>
+                    {% endif %}
+                    
+                    {% if tela.video_url %}
+                        {% if tela.video_url.startswith('/uploads/') %}
+                            <video src="{{ tela.video_url }}" 
+                                   class="img-fluid d-block mx-auto mb-4" 
+                                   style="max-height: 400px; width: 100%;"
+                                   {% if tela.video_auto_play %}autoplay{% endif %} 
+                                   {% if tela.video_mostrar_conteudo %}onended="mostrarConteudo()" {% endif %} 
+                                   controls>
+                                Seu navegador não suporta vídeo.
+                            </video>
+                        {% elif tela.video_url.startswith('http') %}
+                            <video src="{{ tela.video_url }}" 
+                                   class="img-fluid d-block mx-auto mb-4" 
+                                   style="max-height: 400px; width: 100%;"
+                                   {% if tela.video_auto_play %}autoplay{% endif %} 
+                                   {% if tela.video_mostrar_conteudo %}onended="mostrarConteudo()" {% endif %} 
+                                   controls>
+                                Seu navegador não suporta vídeo.
+                            </video>
+                        {% endif %}
+                        
+                        {% if tela.video_mostrar_conteudo %}
+                            <div id="conteudo_pos_video" style="display: none;">
+                        {% endif %}
+                    {% endif %}
+                    
+                    {% if tela.imagem_url %}
+                        <img src="{{ tela.imagem_url }}" class="img-fluid d-block mx-auto mb-4" alt="Imagem do conteúdo">
+                    {% endif %}
+                    
+                    <div class="tela-conteudo" {% if tela.video_url and tela.video_mostrar_conteudo %}id="conteudo_principal"{% endif %}>
+                        {% if tela.video_url and not tela.video_mostrar_conteudo %}
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i> Após assistir ao vídeo, o conteúdo não será exibido conforme configuração.
+                            </div>
+                        {% endif %}
+                        {{ tela.conteudo|safe }}
+                    </div>
+                    
+                    {% if tela.video_url and tela.video_mostrar_conteudo %}
+                        </div>
+                        
+                        <script>
+                        function mostrarConteudo() {
+                            document.getElementById('conteudo_pos_video').style.display = 'block';
+                        }
+                        </script>
+                    {% endif %}
+                {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> Este conteúdo não possui telas cadastradas.
+                    </div>
+                {% endif %}
+                
+            {% else %}
+                <!-- Conteúdo tipo Quiz -->
+                {% set pergunta = conteudo.perguntas[0] if conteudo.perguntas else none %}
+                
+                {% if pergunta %}
+                    <!-- Tela Inicial do Quiz -->
+                    <div id="quizStartScreen" class="text-center py-5">
+                        <div class="quiz-start-container">
+                            <div class="quiz-start-header">
+                                <i class="fas fa-play-circle fa-3x text-primary mb-4"></i>
+                                <h2 class="mb-3">Quiz Pronto!</h2>
+                                <p class="text-muted mb-4">
+                                    Clique no botão abaixo para iniciar o quiz.<br>
+                                    Você terá 30 segundos para responder após selecionar uma opção.
+                                </p>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-lg btn-quiz-start" onclick="iniciarQuiz()">
+                                <i class="fas fa-play me-2"></i>Iniciar Quiz
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Conteúdo do Quiz (inicialmente oculto) -->
+                    <div id="quizContent" style="display: none;">
+                        <form id="quizForm" method="POST" action="{{ url_for('proximo_conteudo') }}">
+                        <input type="hidden" name="conteudo_id" value="{{ conteudo.id }}">
+                        <input type="hidden" name="pergunta_id" value="{{ pergunta.id }}">
+                        <input type="hidden" name="indice" value="{{ indice }}">
+                        <input type="hidden" name="resposta" id="respostaSelecionada" value="">
+                        <input type="hidden" name="opcao_id" id="opcaoIdSelecionada" value="">
+                        
+                        <div class="quiz-pergunta">
+                            {% if pergunta.pergunta.startswith('[HTML]') %}
+                                {% set html_content = pergunta.pergunta[6:] %}
+                                {% if '<body>' in html_content %}
+                                    {% set body_content = html_content.split('<body>')[1].split('</body>')[0] %}
+                                    <div id="quizHtmlContent">{{ body_content|safe }}</div>
+                                {% else %}
+                                    <div id="quizHtmlContent">{{ html_content|safe }}</div>
+                                {% endif %}
+                            {% else %}
+                                {{ pergunta.pergunta }}
+                            {% endif %}
+                            {% if pergunta.imagem_url %}
+                                <img src="{{ pergunta.imagem_url }}" class="img-fluid d-block mb-3" alt="Imagem da pergunta">
+                            {% endif %}
+                            {% if pergunta.video_url %}
+                                <video class="img-fluid d-block mb-3" controls>
+                                    <source src="{{ pergunta.video_url }}" type="video/mp4">
+                                    Seu navegador não suporta vídeos.
+                                </video>
+                            {% endif %}
+                        </div>
+
+                        <!-- Timer de contagem regressiva -->
+                        <div id="timerContainer" class="text-center mb-4" style="display: none;">
+                            <div class="alert alert-info">
+                                <i class="fas fa-clock"></i> 
+                                <strong>Tempo restante para concluir:</strong> 
+                                <span id="timerDisplay" class="badge bg-primary">30</span> segundos
+                            </div>
+                        </div>
+
+                        <div class="opcoes-container">
+                            {% for opcao in pergunta.opcoes %}
+                            <div class="opcao-resposta" onclick="selecionarOpcao(this, '{{ opcao.opcao }}', {{ opcao.id }}, {{ opcao.correta }}, '{{ opcao.feedback|default('')|escape }}')" data-correta="{{ opcao.correta }}" data-feedback="{{ opcao.feedback|default('')|escape }}">
+                                <div class="opcao-letra">{{ loop.index }}</div>
+                                <div class="flex-grow-1">
+                                    {{ opcao.opcao }}
+                                    {% if opcao.imagem_url %}
+                                        <img src="{{ opcao.imagem_url }}" alt="Imagem da opção">
+                                    {% endif %}
+                                </div>
+                                {% if opcao.correta == 1 %}
+                                    <div class="opcao-correta-badge" style="display: none;">
+                                        <span class="badge bg-success"><i class="fas fa-check"></i> Correta</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Área de Feedback -->
+                        <div id="feedbackArea" class="alert mt-3" style="display: none;">
+                            <div id="feedbackContent"></div>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> Este quiz não possui perguntas cadastradas.
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+        
+        <!-- Footer com botões -->
+        <div class="card-footer bg-light p-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="text-muted small">
+                    <i class="fas fa-info-circle"></i>
+                    {% if conteudo.tipo == 'quiz' %}
+                        Selecione uma opção para continuar
+                    {% else %}
+                        Leia o conteúdo com atenção
+                    {% endif %}
+                </div>
+                
+                <div>
+                    {% if conteudo.tipo == 'texto' %}
+                        <!-- Botão para conteúdo tipo texto -->
+                        {% if indice + 1 < conteudos|length %}
+                            <form method="POST" action="{{ url_for('proximo_conteudo') }}" class="d-inline">
+                                <input type="hidden" name="conteudo_id" value="{{ conteudo.id }}">
+                                <input type="hidden" name="tela_id" value="{{ conteudo.telas[0].id if conteudo.telas else '' }}">
+                                <input type="hidden" name="indice" value="{{ indice }}">
+                                <input type="hidden" name="acao" value="avancar">
+                                <button type="submit" class="btn btn-primary btn-acao">
+                                    Avançar <i class="fas fa-arrow-right"></i>
+                                </button>
+                            </form>
+                        {% else %}
+                            {% if session.get('perfil') in ['instrutor', 'INSTRUTORES TÉCNICOS', 'admin'] %}
+                            <form method="POST" action="{{ url_for('proximo_conteudo') }}" class="d-inline">
+                                <input type="hidden" name="conteudo_id" value="{{ conteudo.id }}">
+                                <input type="hidden" name="tela_id" value="{{ conteudo.telas[0].id if conteudo.telas else '' }}">
+                                <input type="hidden" name="indice" value="{{ indice }}">
+                                <input type="hidden" name="acao" value="concluir">
+                                <button type="submit" class="btn btn-success btn-acao">
+                                    Concluir <i class="fas fa-check"></i>
+                                </button>
+                            </form>
+                            {% else %}
+                                <form method="POST" action="{{ url_for('proximo_conteudo') }}" class="d-inline">
+                                    <input type="hidden" name="conteudo_id" value="{{ conteudo.id }}">
+                                    <input type="hidden" name="tela_id" value="{{ conteudo.telas[0].id if conteudo.telas else '' }}">
+                                    <input type="hidden" name="indice" value="{{ indice }}">
+                                    <input type="hidden" name="acao" value="concluir">
+                                    <button type="submit" class="btn btn-success btn-acao">
+                                        Concluir <i class="fas fa-check"></i>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        {% endif %}
+                        
+                    {% else %}
+                        <!-- Botão para quiz (habilitado após selecionar) -->
+                        {% if indice + 1 < conteudos|length %}
+                            <button type="button" class="btn btn-primary btn-acao" id="btnAvancar" onclick="submeterQuiz('avancar')" disabled>
+                                Avançar <i class="fas fa-arrow-right"></i>
+                            </button>
+                            {% else %}
+                                <button type="button" class="btn btn-success btn-acao" id="btnConcluir" onclick="submeterQuiz('concluir')" disabled>
+                                    <span id="btnConcluirText">Aguarde <span id="timerCount">30</span>s</span> <i class="fas fa-check"></i>
+                                </button>
+                            {% endif %}
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Variável global para o timer
+let countdownTimer;
+let timeLeft = 30;
+
+function selecionarOpcao(elemento, resposta, opcaoId, isCorreta, feedback) {
+    // Remove seleção anterior
+    document.querySelectorAll('.opcao-resposta').forEach(op => {
+        op.classList.remove('selected');
+    });
+
+    // Adiciona seleção atual
+    elemento.classList.add('selected');
+
+    // Atualiza campos hidden
+    document.getElementById('respostaSelecionada').value = resposta;
+    document.getElementById('opcaoIdSelecionada').value = opcaoId;
+
+    // Mostra badges de correta/incorreta
+    document.querySelectorAll('.opcao-correta-badge').forEach(badge => {
+        badge.style.display = 'inline-block';
+    });
+
+    // Mostra feedback
+    const feedbackArea = document.getElementById('feedbackArea');
+    const feedbackContent = document.getElementById('feedbackContent');
+
+    if (feedback && feedback.trim() !== '') {
+        feedbackContent.textContent = feedback;
+        feedbackArea.style.display = 'block';
+        feedbackArea.className = isCorreta ? 'alert alert-success mt-3' : 'alert alert-danger mt-3';
+    } else {
+        // Feedback padrão baseado em correta/incorreta
+        if (isCorreta) {
+            feedbackContent.textContent = '✅ Resposta correta!';
+            feedbackArea.className = 'alert alert-success mt-3';
+        } else {
+            feedbackContent.textContent = '❌ Resposta incorreta.';
+            feedbackArea.className = 'alert alert-danger mt-3';
+        }
+        feedbackArea.style.display = 'block';
+    }
+
+    // Inicia o timer de 30 segundos para o botão concluir
+    iniciarTimer();
+}
+
+function iniciarTimer() {
+    console.log('Iniciando timer...');
+    
+    // Limpa timer anterior se existir
+    if (countdownTimer) {
+        clearInterval(countdownTimer);
+    }
+    
+    // Reseta tempo
+    timeLeft = 30;
+    
+    // Limpa CSS residual do conteúdo HTML
+    limparCssResidual();
+    
+    // Mostra container do timer
+    const timerContainer = document.getElementById('timerContainer');
+    const timerDisplay = document.getElementById('timerDisplay');
+    
+    console.log('Elementos encontrados:', {
+        timerContainer: !!timerContainer,
+        timerDisplay: !!timerDisplay
+    });
+    
+    if (timerContainer) {
+        timerContainer.style.display = 'block';
+        if (timerDisplay) {
+            timerDisplay.textContent = timeLeft;
+            console.log('Timer display inicial:', timeLeft);
+        }
+    }
+    
+    // Habilita botão mas com timer
+    const btnConcluir = document.getElementById('btnConcluir');
+    const btnConcluirText = document.getElementById('btnConcluirText');
+    
+    console.log('Botão concluir encontrado:', !!btnConcluir);
+    
+    if (btnConcluir) {
+        btnConcluir.disabled = true;
+        btnConcluirText.innerHTML = `Aguarde <span id="timerCount">${timeLeft}</span>s`;
+        
+        // Inicia countdown
+        countdownTimer = setInterval(() => {
+            timeLeft--;
+            console.log('Timer tick:', timeLeft);
+            
+            // Atualiza displays
+            if (timerDisplay) {
+                timerDisplay.textContent = timeLeft;
+                console.log('Timer display atualizado:', timeLeft);
+            }
+            
+            const timerCount = document.getElementById('timerCount');
+            if (timerCount) {
+                timerCount.textContent = timeLeft;
+                console.log('Timer count atualizado:', timeLeft);
+            }
+            
+            // Muda cor quando tiver pouco tempo
+            if (timeLeft <= 10) {
+                timerDisplay.className = 'badge bg-danger';
+                if (timerCount) timerCount.style.color = '#dc3545';
+            }
+            
+            if (timeLeft <= 0) {
+                console.log('Timer finalizado');
+                clearInterval(countdownTimer);
+                btnConcluir.disabled = false;
+                btnConcluirText.innerHTML = 'Concluir <i class="fas fa-check"></i>';
+                
+                // Esconde timer quando acabar
+                if (timerContainer) {
+                    setTimeout(() => {
+                        timerContainer.style.display = 'none';
+                    }, 1000);
+                }
+            }
+        }, 1000);
+    }
+    
+    // Habilita botão avançar imediatamente se existir
+    const btnAvancar = document.getElementById('btnAvancar');
+    if (btnAvancar) btnAvancar.disabled = false;
+}
+
+function limparCssResidual() {
+    const quizHtmlContent = document.getElementById('quizHtmlContent');
+    if (quizHtmlContent) {
+        let content = quizHtmlContent.innerHTML;
+        
+        // Remove APENAS tags <style> e seu conteúdo completo
+        content = content.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
+        
+        // Remove APENAS blocos CSS completos (seletor + chaves + conteúdo)
+        content = content.replace(/\.[a-zA-Z][a-zA-Z0-9\-]*\s*\{[^}]*\}/g, '');
+        content = content.replace(/#[a-zA-Z][a-zA-Z0-9\-]*\s*\{[^}]*\}/g, '');
+        content = content.replace(/[a-zA-Z][a-zA-Z0-9\-]*\s*\{[^}]*\}/g, '');
+        
+        // Remove linhas que são puramente CSS (começam com . ou # ou nomes de propriedades)
+        content = content.replace(/^\s*\.[a-zA-Z].*$/gm, '');
+        content = content.replace(/^\s*#[a-zA-Z].*$/gm, '');
+        content = content.replace(/^\s*[a-z-]+\s*:.*$/gm, '');
+        
+        // Remove espaços extras mas preserva HTML
+        content = content.replace(/\n\s*\n/g, '\n');
+        content = content.replace(/\s+/g, ' ');
+        
+        // Atualiza o conteúdo
+        quizHtmlContent.innerHTML = content;
+        
+        console.log('CSS removido, HTML preservado');
+    }
+}
+
+function iniciarQuiz() {
+    // Esconde tela inicial
+    const startScreen = document.getElementById('quizStartScreen');
+    if (startScreen) {
+        startScreen.style.display = 'none';
+    }
+    
+    // Mostra conteúdo do quiz
+    const quizContent = document.getElementById('quizContent');
+    if (quizContent) {
+        quizContent.style.display = 'block';
+    }
+    
+    // Limpa CSS residual
+    limparCssResidual();
+    
+    // Inicia timer imediatamente ao clicar em Iniciar Quiz
+    iniciarTimer();
+    
+    console.log('Quiz iniciado com sucesso e timer começou');
+}
+
+// Limpa CSS residual ao carregar a página
+document.addEventListener('DOMContentLoaded', function() {
+    limparCssResidual();
+});
+
+function submeterQuiz(acao) {
+    const form = document.getElementById('quizForm');
+    const respostaSelecionada = document.getElementById('respostaSelecionada').value;
+    
+    // Verifica se uma alternativa foi selecionada
+    if (!respostaSelecionada || respostaSelecionada.trim() === '') {
+        // Mostra alerta amigável
+        Swal.fire({
+            icon: 'warning',
+            title: 'Atenção!',
+            text: 'Por favor, selecione uma alternativa antes de continuar.',
+            confirmButtonColor: '#667eea',
+            confirmButtonText: 'OK'
+        });
+        return; // Impede o envio do formulário
+    }
+    
+    // Verifica se a alternativa selecionada está correta
+    const selectedOption = document.querySelector('.opcao-resposta.selected');
+    if (selectedOption) {
+        const isCorreta = selectedOption.getAttribute('data-correta') === '1';
+        
+        if (!isCorreta) {
+            // Mostra alerta de resposta incorreta
+            Swal.fire({
+                icon: 'error',
+                title: 'Resposta Incorreta!',
+                text: 'Por favor, revise e selecione a alternativa correta para continuar.',
+                confirmButtonColor: '#dc3545',
+                confirmButtonText: 'Tentar Novamente'
+            });
+            return; // Impede o envio do formulário
+        }
+    }
+    
+    // Adiciona campo de ação
+    const acaoInput = document.createElement('input');
+    acaoInput.type = 'hidden';
+    acaoInput.name = 'acao';
+    acaoInput.value = acao;
+    form.appendChild(acaoInput);
+    
+    // Submete formulário
+    form.submit();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+/* Estilo para os títulos das abas */
+.nav-tabs .nav-link {
+    color: #000000 !important; /* Cor preta para o texto */
+    font-weight: 600; /* Mantém o peso da fonte */
+}
+
+/* Estilo para a aba ativa */
+.nav-tabs .nav-link.active {
+    color: #000000 !important; /* Cor preta para o texto ativo */
+    border-bottom-color: #000000; /* Cor da borda inferior para combinar */
+}
+
+/* Efeito hover */
+.nav-tabs .nav-link:hover {
+    color: #000000 !important; /* Mantém preto no hover */
+    opacity: 0.8; /* Adiciona um leve efeito de opacidade no hover */
+}

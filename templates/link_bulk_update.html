@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atualizar URLs em Massa</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="container-fluid">
+            <span class="navbar-brand">🔄 Atualização de URLs</span>
+            <div>
+                <a href="/admin" class="btn btn-outline-light btn-sm">Voltar ao Admin</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        {% with messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+        <div class="mb-4">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'error' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h4 class="card-title mb-3">Localizar título</h4>
+                <form method="GET" action="/admin/links/bulk-update" class="row g-3">
+                    <div class="col-md-6">
+                        <input type="text" class="form-control" name="q" placeholder="Buscar por título" value="{{ search_term }}">
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary">Pesquisar</button>
+                        <a href="/admin/links/bulk-update" class="btn btn-secondary">Limpar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h4 class="card-title mb-3">Títulos disponíveis</h4>
+                {% if titles %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Título</th>
+                                <th>Links com este título</th>
+                                <th>URL de Referência</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in titles %}
+                            <tr>
+                                <td>{{ item.titulo }}</td>
+                                <td><span class="badge bg-primary">{{ item.total_links }}</span></td>
+                                <td><a href="{{ item.sample_url }}" target="_blank" rel="noopener">{{ item.sample_url[:45] }}{% if item.sample_url|length > 45 %}...{% endif %}</a></td>
+                                <td>
+                                    <button class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#bulkModal" data-titulo="{{ item.titulo }}" data-url="{{ item.sample_url }}">Editar</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">Nenhum título encontrado para a busca.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="bulkModal" tabindex="-1">
+        <div class="modal-dialog">
+            <form method="POST" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Atualizar URLs</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Título</label>
+                        <input type="text" class="form-control" id="modalTitulo" name="titulo" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nova URL</label>
+                        <input type="url" class="form-control" id="modalUrl" name="nova_url" placeholder="https://exemplo.com" required>
+                    </div>
+                    <p class="text-muted">Todos os links com o título informado serão atualizados.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const bulkModal = document.getElementById('bulkModal');
+        if (bulkModal) {
+            bulkModal.addEventListener('show.bs.modal', event => {
+                const button = event.relatedTarget;
+                document.getElementById('modalTitulo').value = button.getAttribute('data-titulo');
+                document.getElementById('modalUrl').value = button.getAttribute('data-url');
+            });
+        }
+    </script>
+</body>
+</html>

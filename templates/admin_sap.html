@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}Gerenciar Credenciais SAP{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2> SAP - Sistema de Credenciais</h2>
+        <a href="{{ url_for('admin') }}" class="btn btn-secondary">Voltar</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Upload de Arquivo Excel -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"> Upload de Arquivo Excel</h5>
+        </div>
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <a href="{{ url_for('download_sap_modelo') }}" class="btn btn-success w-100 mb-2">
+                        <i class="fas fa-download"></i> Baixar Modelo
+                    </a>
+                    <small class="text-muted d-block">
+                        Planilha Excel de exemplo
+                    </small>
+                </div>
+                <div class="col-md-8">
+                    <form method="POST" action="{{ url_for('upload_sap_excel') }}" enctype="multipart/form-data">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <label class="form-label">Selecione o arquivo Excel (.xlsx ou .xls)</label>
+                                <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">&nbsp;</label><br>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-upload"></i> Fazer Upload
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Usuários com SAP -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"> Usuários e Credenciais SAP</h5>
+                <div class="d-flex align-items-center">
+                    <input type="text" id="pesquisaUsuario" class="form-control form-control-sm me-2" 
+                           placeholder="Pesquisar por login ou nome..." style="width: 250px;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="pesquisarUsuarios()">
+                        <i class="fas fa-search"></i> Pesquisar
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm ms-2" onclick="limparPesquisa()">
+                        <i class="fas fa-times"></i> Limpar
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <!-- Mensagem inicial -->
+            <div id="mensagemInicial" class="text-center py-5">
+                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">Pesquisar Usuários</h5>
+                <p class="text-muted">Digite um login ou nome e clique em pesquisar para visualizar os resultados.</p>
+            </div>
+            
+            <!-- Tabela oculta inicialmente -->
+            {% if users %}
+                <div class="table-responsive" id="tabelaContainer" style="display: none;">
+                    <table class="table table-hover" id="tabelaUsuarios">
+                        <thead>
+                            <tr>
+                                <th>Nome Completo</th>
+                                <th>Login</th>
+                                <th>Perfil</th>
+                                <th>Turma</th>
+                                <th>Login SAP</th>
+                                <th>Senha SAP</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                                <tr data-search="{{ user.nome_completo.lower() }} {{ user.login.lower() }}">
+                                    <td>
+                                        <strong>{{ user.nome_completo }}</strong>
+                                    </td>
+                                    <td>
+                                        <code>{{ user.login }}</code>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ user.perfil }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ user.turma }}</span>
+                                    </td>
+                                    <td>
+                                        {% if user.login_sap %}
+                                            <code class="text-success">{{ user.login_sap }}</code>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if user.senha_sap %}
+                                            <span class="text-primary">******</span>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                    data-bs-toggle="modal" data-bs-target="#editModal"
+                                                    onclick="editUser('{{ user.id }}', '{{ user.login_sap or '' }}', '{{ user.senha_sap or '' }}')">>
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            {% if user.login_sap or user.senha_sap %}
+                                                <form method="POST" action="{{ url_for('delete_user_sap', user_id=user.id) }}" 
+                                                      class="d-inline" onsubmit="return confirm('Tem certeza que deseja remover as credenciais SAP deste usuário?')">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-users fa-3x mb-3"></i>
+                    <p>Nenhum usuário encontrado.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Edição -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Credenciais SAP</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('update_user_sap') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="user_id" id="edit_user_id">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Login SAP</label>
+                        <input type="text" name="login_sap" id="edit_login_sap" 
+                               class="form-control" placeholder="Digite o login SAP">
+                        <small class="text-muted">Deixe em branco para não alterar</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Senha SAP</label>
+                        <input type="text" name="senha_sap" id="edit_senha_sap" 
+                               class="form-control" placeholder="Digite a senha SAP">
+                        <small class="text-muted">Deixe em branco para não alterar</small>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>Importante:</strong> Pelo menos um campo deve ser preenchido.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function editUser(userId, loginSap, senhaSap) {
+    document.getElementById('edit_user_id').value = userId;
+    document.getElementById('edit_login_sap').value = loginSap;
+    document.getElementById('edit_senha_sap').value = senhaSap;
+}
+
+// Validação do formulário
+document.querySelector('#editModal form').addEventListener('submit', function(e) {
+    const loginSap = document.getElementById('edit_login_sap').value.trim();
+    const senhaSap = document.getElementById('edit_senha_sap').value.trim();
+    
+    if (!loginSap && !senhaSap) {
+        e.preventDefault();
+        alert('Pelo menos um campo deve ser preenchido!');
+        return false;
+    }
+});
+
+// Feedback visual no upload
+document.querySelector('form[action*="upload_sap_excel"]').addEventListener('submit', function() {
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processando...';
+    submitBtn.disabled = true;
+    
+    setTimeout(() => {
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+    }, 5000);
+});
+
+// Funções de pesquisa
+function pesquisarUsuarios() {
+    const termoPesquisa = document.getElementById('pesquisaUsuario').value.toLowerCase().trim();
+    const mensagemInicial = document.getElementById('mensagemInicial');
+    const tabelaContainer = document.getElementById('tabelaContainer');
+    const linhasTabela = document.querySelectorAll('#tabelaUsuarios tbody tr');
+    
+    if (termoPesquisa === '') {
+        // Se estiver vazio, mostra mensagem inicial e oculta tabela
+        mensagemInicial.style.display = 'block';
+        tabelaContainer.style.display = 'none';
+        return;
+    }
+    
+    // Oculta mensagem inicial e mostra tabela
+    mensagemInicial.style.display = 'none';
+    tabelaContainer.style.display = 'block';
+    
+    // Filtra as linhas
+    let temResultados = false;
+    linhasTabela.forEach(linha => {
+        const textoPesquisa = linha.getAttribute('data-search');
+        if (textoPesquisa && textoPesquisa.includes(termoPesquisa)) {
+            linha.style.display = '';
+            temResultados = true;
+        } else {
+            linha.style.display = 'none';
+        }
+    });
+    
+    // Se não encontrou resultados, mostra mensagem
+    if (!temResultados) {
+        mensagemInicial.innerHTML = `
+            <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+            <h5 class="text-warning">Nenhum Resultado</h5>
+            <p class="text-muted">Nenhum usuário encontrado para "${document.getElementById('pesquisaUsuario').value}".</p>
+        `;
+        mensagemInicial.style.display = 'block';
+        tabelaContainer.style.display = 'none';
+    } else {
+        // Restaura mensagem inicial caso tenha sido alterada
+        mensagemInicial.innerHTML = `
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">Pesquisar Usuários</h5>
+            <p class="text-muted">Digite um login ou nome e clique em pesquisar para visualizar os resultados.</p>
+        `;
+    }
+}
+
+function limparPesquisa() {
+    document.getElementById('pesquisaUsuario').value = '';
+    document.getElementById('mensagemInicial').style.display = 'block';
+    document.getElementById('tabelaContainer').style.display = 'none';
+    
+    // Restaura mensagem inicial
+    document.getElementById('mensagemInicial').innerHTML = `
+        <i class="fas fa-search fa-3x text-muted mb-3"></i>
+        <h5 class="text-muted">Pesquisar Usuários</h5>
+        <p class="text-muted">Digite um login ou nome e clique em pesquisar para visualizar os resultados.</p>
+    `;
+}
+
+// Permitir pesquisa com Enter
+document.getElementById('pesquisaUsuario').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        pesquisarUsuarios();
+    }
+});
+</script>
+{% endblock %}

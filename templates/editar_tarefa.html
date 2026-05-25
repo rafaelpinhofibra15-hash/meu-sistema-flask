@@ -1,0 +1,387 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Tarefa{% endblock %}
+
+{% block extra_css %}
+<style>
+.cronograma-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px;
+    padding: 30px;
+    margin-bottom: 30px;
+}
+
+.form-container {
+    background: white;
+    border-radius: 15px;
+    padding: 30px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.form-label {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.form-control, .form-select {
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 12px 15px;
+    font-size: 15px;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 8px;
+    padding: 12px 30px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+}
+
+.btn-secondary {
+    border-radius: 8px;
+    padding: 12px 30px;
+    font-weight: 600;
+}
+
+.color-preview {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 2px solid #e9ecef;
+    margin-left: 10px;
+    vertical-align: middle;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="cronograma-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h1 class="mb-0">
+                    <i class="fas fa-edit"></i> Editar Tarefa
+                </h1>
+                <p class="mb-0 mt-2 opacity-75">Altere as informações da tarefa do cronograma</p>
+            </div>
+            <div class="col-md-6 text-end">
+                <a href="{{ url_for('editar_cronograma', cronograma_id=tarefa.cronograma_id) }}" 
+                   class="btn btn-light">
+                    <i class="fas fa-arrow-left"></i> Voltar ao Cronograma
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulário -->
+    <div class="form-container">
+        <form method="POST">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="form-group mb-3">
+                        <label for="titulo" class="form-label">
+                            <i class="fas fa-heading"></i> Título da Tarefa
+                        </label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="titulo" 
+                               name="titulo" 
+                               value="{{ tarefa.titulo or '' }}"
+                               required 
+                               placeholder="Digite o título da tarefa">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group mb-3">
+                        <label for="tipo" class="form-label">
+                            <i class="fas fa-tag"></i> Tipo
+                        </label>
+                        <select class="form-select" id="tipo" name="tipo" required>
+                            <option value="">Selecione...</option>
+                            <option value="aula" {% if tarefa.tipo == 'aula' %}selected{% endif %}>Aula</option>
+                            <option value="atividade" {% if tarefa.tipo == 'atividade' %}selected{% endif %}>Atividade</option>
+                            <option value="intervalo" {% if tarefa.tipo == 'intervalo' %}selected{% endif %}>Intervalo</option>
+                            <option value="almoco" {% if tarefa.tipo == 'almoco' %}selected{% endif %}>Almoço</option>
+                            <option value="prova" {% if tarefa.tipo == 'prova' %}selected{% endif %}>Prova</option>
+                            <option value="entrega" {% if tarefa.tipo == 'entrega' %}selected{% endif %}>Entrega</option>
+                            <option value="trabalho" {% if tarefa.tipo == 'trabalho' %}selected{% endif %}>Trabalho</option>
+                            <option value="revisao" {% if tarefa.tipo == 'revisao' %}selected{% endif %}>Revisão</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="form-group mb-3">
+                        <label for="descricao" class="form-label">
+                            <i class="fas fa-align-left"></i> Descrição Principal
+                        </label>
+                        <textarea class="form-control" 
+                                  id="descricao" 
+                                  name="descricao" 
+                                  rows="4"
+                                  placeholder="Digite a descrição principal da tarefa (use Enter para quebrar linhas)">{{ tarefa.descricao or '' }}</textarea>
+                        <small class="text-muted">Use Enter para criar quebras de linha. Elas serão exibidas corretamente.</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seção de Descrições Adicionais -->
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card mb-3">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">
+                                <i class="fas fa-plus-circle"></i> Descrições Adicionais
+                            </h6>
+                            <button type="button" class="btn btn-sm btn-success" onclick="adicionarDescricao()">
+                                <i class="fas fa-plus"></i> Adicionar Descrição
+                            </button>
+                        </div>
+                        <div class="card-body" id="descricoes-adicionais">
+                            {% if descricoes_adicionais %}
+                                {% for desc in descricoes_adicionais %}
+                                <div class="descricao-adicional-item mb-3" data-id="{{ desc.id }}">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-primary">{{ loop.index }}</span>
+                                        <textarea class="form-control" 
+                                                  name="descricao_adicional_{{ desc.id }}" 
+                                                  rows="2"
+                                                  placeholder="Descrição adicional">{{ desc.descricao }}</textarea>
+                                        <button type="button" class="btn btn-sm btn-danger" onclick="removerDescricao(this)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="form-group mb-3">
+                        <label for="ordem" class="form-label">
+                            <i class="fas fa-sort-numeric-up"></i> Ordem
+                        </label>
+                        <input type="number" 
+                               class="form-control" 
+                               id="ordem" 
+                               name="ordem" 
+                               value="{{ tarefa.ordem or 1 }}"
+                               min="1" 
+                               required>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group mb-3">
+                        <label for="hora_inicio" class="form-label">
+                            <i class="fas fa-clock"></i> Hora Início *
+                        </label>
+                        <input type="time" 
+                               class="form-control" 
+                               id="hora_inicio" 
+                               name="hora_inicio" 
+                               value="{{ '%02d:%02d' | format((tarefa.inicio_em // 60), (tarefa.inicio_em % 60)) if tarefa.inicio_em else '08:00' }}"
+                               required>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group mb-3">
+                        <label for="hora_termino" class="form-label">
+                            <i class="fas fa-hourglass-end"></i> Hora Término *
+                        </label>
+                        <input type="time" 
+                               class="form-control" 
+                               id="hora_termino" 
+                               name="hora_termino" 
+                               value="{{ '%02d:%02d' | format(((tarefa.inicio_em + tarefa.duracao) // 60), ((tarefa.inicio_em + tarefa.duracao) % 60)) if tarefa.inicio_em and tarefa.duracao else '09:00' }}"
+                               required>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group mb-3">
+                        <label for="duracao_display" class="form-label">
+                            <i class="fas fa-hourglass-half"></i> Duração (min)
+                        </label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="duracao_display" 
+                               readonly 
+                               value="{{ tarefa.duracao or 60 }}"
+                               placeholder="Calculado">
+                        <input type="hidden" id="duracao" name="duracao" value="{{ tarefa.duracao or 60 }}">
+                        <input type="hidden" id="inicio_em" name="inicio_em" value="{{ tarefa.inicio_em or 480 }}">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group mb-3">
+                        <label for="cor" class="form-label">
+                            <i class="fas fa-palette"></i> Cor
+                        </label>
+                        <div class="d-flex align-items-center">
+                            <input type="color" 
+                                   class="form-control" 
+                                   id="cor" 
+                                   name="cor" 
+                                   value="{{ tarefa.cor or '#007bff' }}"
+                                   style="height: 40px; width: 60px;">
+                            <span class="color-preview" style="background-color: {{ tarefa.cor or '#007bff' }};"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a href="{{ url_for('editar_cronograma', cronograma_id=tarefa.cronograma_id) }}" 
+                           class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Salvar Alterações
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const corInput = document.getElementById('cor');
+    const corPreview = document.querySelector('.color-preview');
+    const horaInicio = document.getElementById('hora_inicio');
+    const horaTermino = document.getElementById('hora_termino');
+    const duracaoDisplay = document.getElementById('duracao_display');
+    const duracaoHidden = document.getElementById('duracao');
+    const inicioEmHidden = document.getElementById('inicio_em');
+    
+    // Atualizar preview quando a cor mudar
+    corInput.addEventListener('input', function() {
+        corPreview.style.backgroundColor = this.value;
+    });
+    
+    // Função para calcular duração e inicio_em
+    function calcularDuracao() {
+        if (horaInicio.value && horaTermino.value) {
+            const inicio = new Date(`2000-01-01T${horaInicio.value}`);
+            const termino = new Date(`2000-01-01T${horaTermino.value}`);
+            
+            if (termino > inicio) {
+                const diffMs = termino - inicio;
+                const diffMin = Math.floor(diffMs / 60000);
+                duracaoDisplay.value = diffMin;
+                duracaoHidden.value = diffMin;
+                
+                // Calcular inicio_em em minutos desde meia-noite
+                const [h, m] = horaInicio.value.split(':').map(Number);
+                inicioEmHidden.value = (h * 60) + m;
+            } else {
+                duracaoDisplay.value = 'Inválido';
+                duracaoHidden.value = '';
+            }
+        }
+    }
+    
+    // Adicionar listeners nos campos de hora
+    horaInicio.addEventListener('change', calcularDuracao);
+    horaTermino.addEventListener('change', calcularDuracao);
+    
+    // Calcular na inicialização
+    calcularDuracao();
+    
+    // Auto-ajustar altura do textarea
+    const descricaoTextarea = document.getElementById('descricao');
+    descricaoTextarea.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = (this.scrollHeight) + 'px';
+    });
+    
+    // Ajustar altura inicial
+    descricaoTextarea.style.height = 'auto';
+    descricaoTextarea.style.height = (descricaoTextarea.scrollHeight) + 'px';
+    
+    // Ajustar altura dos textareas de descrições adicionais
+    function ajustarAlturaDescricoes() {
+        const textareas = document.querySelectorAll('#descricoes-adicionais textarea');
+        textareas.forEach(textarea => {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight) + 'px';
+        });
+    }
+    
+    ajustarAlturaDescricoes();
+});
+
+let descricaoCounter = 0;
+
+function adicionarDescricao() {
+    const container = document.getElementById('descricoes-adicionais');
+    const div = document.createElement('div');
+    div.className = 'descricao-adicional-item mb-3';
+    div.dataset.novo = 'true';
+    
+    descricaoCounter++;
+    
+    div.innerHTML = `
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary">${container.children.length + 1}</span>
+            <textarea class="form-control" 
+                      name="nova_descricao_${descricaoCounter}" 
+                      rows="2"
+                      placeholder="Nova descrição adicional"
+                      oninput="this.style.height='auto'; this.style.height=(this.scrollHeight)+'px';"></textarea>
+            <button type="button" class="btn btn-sm btn-danger" onclick="removerDescricao(this)">
+                <i class="fas fa-trash"></i>
+            </button>
+        </div>
+    `;
+    
+    container.appendChild(div);
+    
+    // Ajustar números dos badges
+    atualizarNumerosBadges();
+}
+
+function removerDescricao(button) {
+    const item = button.closest('.descricao-adicional-item');
+    item.remove();
+    atualizarNumerosBadges();
+}
+
+function atualizarNumerosBadges() {
+    const container = document.getElementById('descricoes-adicionais');
+    const items = container.querySelectorAll('.descricao-adicional-item');
+    const badges = container.querySelectorAll('.badge');
+    
+    items.forEach((item, index) => {
+        const badge = item.querySelector('.badge');
+        if (badge) {
+            badge.textContent = index + 1;
+        }
+    });
+}
+</script>
+{% endblock %}

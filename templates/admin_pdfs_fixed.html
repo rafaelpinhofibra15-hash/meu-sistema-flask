@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container">
+  <h2>📁 Gestão de Arquivos</h2>
+
+  <div style="margin-top:18px;">
+    <form method="post" action="{{ url_for('create_pdf_folder') }}" class="form-inline">
+      <label for="folder_name">Criar nova pasta:</label>
+      <input id="folder_name" name="folder_name" class="form-control" style="margin-left:8px;" placeholder="Nome da pasta">
+      <button class="btn btn-primary" type="submit" style="margin-left:8px;">Criar</button>
+    </form>
+  </div>
+
+  <hr>
+
+  <div>
+    <h4>Enviar arquivo</h4>
+    <p>
+      <strong>Tipos permitidos:</strong><br>
+      <span style="background: #007bff; color: white; padding: 4px 8px; border-radius: 4px; margin: 2px; font-size: 12px; font-weight: bold;">.PDF</span>
+      <span style="background: #28a745; color: white; padding: 4px 8px; border-radius: 4px; margin: 2px; font-size: 12px; font-weight: bold;">.TXT</span>
+      <span style="background: #17a2b8; color: white; padding: 4px 8px; border-radius: 4px; margin: 2px; font-size: 12px; font-weight: bold;">.DOCX</span>
+      <span style="background: #ffc107; color: black; padding: 4px 8px; border-radius: 4px; margin: 2px; font-size: 12px; font-weight: bold;">.PPTX</span>
+      <span style="background: #6c757d; color: white; padding: 4px 8px; border-radius: 4px; margin: 2px; font-size: 12px; font-weight: bold;">.XLSX</span>
+      <span style="background: #6c757d; color: white; padding: 4px 8px; border-radius: 4px; margin: 2px; font-size: 12px; font-weight: bold;">.XLS</span>
+      <span style="background: #dc3545; color: white; padding: 4px 8px; border-radius: 4px; margin: 2px; font-size: 12px; font-weight: bold;">.ZIP</span>
+      <span style="background: #343a40; color: white; padding: 4px 8px; border-radius: 4px; margin: 2px; font-size: 12px; font-weight: bold;">.WAR</span>
+      <span style="background: #007bff; color: white; padding: 4px 8px; border-radius: 4px; margin: 2px; font-size: 12px; font-weight: bold;">.HTML</span>
+    </p>
+    <form method="post" action="{{ url_for('upload_pdf') }}" enctype="multipart/form-data">
+      <div class="form-group">
+        <label for="folder">Pasta</label>
+        <select name="folder" id="folder" class="form-control">
+          <option value="">-- selecione --</option>
+          {% for f in folders %}
+          <option value="{{ f.name }}">{{ f.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin-top:8px;">
+        <input type="file" name="pdf_file" accept=".pdf,.txt,.docx,.pptx,.xlsx,.xls,.zip,.war,.html" class="form-control" placeholder="Selecione um arquivo (.pdf, .txt, .docx, .pptx, .xlsx, .xls, .zip, .war, .html)">
+      </div>
+      <button class="btn btn-success" type="submit" style="margin-top:8px;">Enviar</button>
+    </form>
+  </div>
+
+  <hr>
+
+  <div>
+    <h4>📁 Pastas e Arquivos</h4>
+    {% if not folders %}
+      <p>Nenhuma pasta criada ainda.</p>
+    {% else %}
+      {% for f in folders %}
+        <div style="border:1px solid #ddd; padding:10px; margin-bottom:12px;">
+          <strong>{{ f.name }}</strong>
+          <form method="post" action="{{ url_for('delete_pdf_folder') }}" style="display:inline; margin-left:10px;">
+            <input type="hidden" name="folder" value="{{ f.name }}">
+            <button class="btn btn-danger btn-xs" type="submit" onclick="return confirm('Remover pasta? (só funciona se vazia)')">Remover pasta</button>
+          </form>
+          <ul style="margin-top:8px;">
+            {% for file in f.files %}
+                <li>
+                  {{ file }}
+                  <a href="/admin/pdfs/download/{{ f.name }}/{{ file }}" class="btn btn-link btn-xs">Download</a>
+                  <form method="post" action="/admin/pdfs/delete_file" style="display:inline;">
+                    <input type="hidden" name="folder" value="{{ f.name }}">
+                    <input type="hidden" name="filename" value="{{ file }}">
+                    <button class="btn btn-danger btn-xs" type="submit" onclick="return confirm('Remover arquivo?')">Remover</button>
+                  </form>
+                </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

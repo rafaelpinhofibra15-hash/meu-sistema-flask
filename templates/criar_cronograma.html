@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+
+{% block title %}Criar Cronograma{% endblock %}
+
+{% block extra_css %}
+<style>
+.cronograma-preview {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px;
+    padding: 30px;
+    margin-bottom: 30px;
+}
+.time-block {
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+    padding: 15px;
+    margin: 10px 0;
+    backdrop-filter: blur(10px);
+}
+.time-block.intervalo {
+    background: rgba(255, 193, 7, 0.2);
+    border-color: rgba(255, 193, 7, 0.5);
+}
+.time-block.encerramento {
+    background: rgba(220, 53, 69, 0.2);
+    border-color: rgba(220, 53, 69, 0.5);
+}
+.perfil-badge {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 5px 10px;
+    border-radius: 20px;
+    margin: 2px;
+    display: inline-block;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="mb-4">
+        <h2 class="mb-1">
+            <i class="fas fa-calendar-alt text-primary"></i> Criar Cronograma
+        </h2>
+        <p class="text-muted">Crie uma jornada programática com tempo de execução para cada atividade</p>
+    </div>
+
+    <form method="POST">
+        <!-- Informações Básicas -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Informações Básicas</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="titulo" class="form-label">
+                                <i class="fas fa-heading"></i> Título do Cronograma *
+                            </label>
+                            <input type="text" class="form-control" id="titulo" name="titulo" required
+                                   placeholder="Ex: Tópicos FTTx">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="data_inicio" class="form-label">
+                                <i class="fas fa-calendar"></i> Data de Início *
+                            </label>
+                            <input type="date" class="form-control" id="data_inicio" name="data_inicio" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group mb-3">
+                            <label for="descricao" class="form-label">
+                                <i class="fas fa-align-left"></i> Descrição
+                            </label>
+                            <textarea class="form-control" id="descricao" name="descricao" rows="3"
+                                      placeholder="Descreva o objetivo e principais pontos deste cronograma"></textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="duracao_total" class="form-label">
+                                <i class="fas fa-clock"></i> Duração Total (minutos) *
+                            </label>
+                            <input type="number" class="form-control" id="duracao_total" name="duracao_total" 
+                                   required min="1" value="480" onchange="updatePreview()">
+                            <small class="form-text text-muted">Duração total do cronograma em minutos</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Permissões -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-users"></i> Quem Pode Visualizar?</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">Selecione os perfis e turmas que poderão acessar este cronograma:</p>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="fas fa-user-tag"></i> Perfis:</label>
+                        <div class="mb-3">
+                            {% for perfil in profiles_list %}
+                            <div class="form-check">
+                                <input class="form-check-input perfil-checkbox" type="checkbox" name="perfis" 
+                                       value="{{ perfil }}" id="perfil_{{ perfil }}">
+                                <label class="form-check-label" for="perfil_{{ perfil }}">
+                                    {{ perfil|title }}
+                                </label>
+                            </div>
+                            {% else %}
+                            <p class="text-muted">Nenhum perfil encontrado</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="fas fa-users"></i> Turmas:</label>
+                        <div class="mb-3">
+                            <div id="turmas-container" style="max-height: 200px; overflow-y: auto;">
+                                <p class="text-muted">Selecione um perfil para ver as turmas disponíveis</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview -->
+        <div class="cronograma-preview">
+            <h4 class="mb-3"><i class="fas fa-eye"></i> Preview do Cronograma</h4>
+            <div id="previewContent">
+                <p class="text-center">Preencha as informações acima para ver o preview</p>
+            </div>
+        </div>
+
+        <!-- Botões -->
+        <div class="d-flex justify-content-between">
+            <a href="{{ url_for('admin_cronogramas') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Voltar
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> Criar Cronograma
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updatePreview() {
+    const titulo = document.getElementById('titulo').value;
+    const dataInicio = document.getElementById('data_inicio').value;
+    const duracaoTotal = parseInt(document.getElementById('duracao_total').value) || 480;
+    
+    const preview = document.getElementById('previewContent');
+    
+    if (!titulo || !dataInicio) {
+        preview.innerHTML = '<p class="text-center">Preencha as informações acima para ver o preview</p>';
+        return;
+    }
+    
+    // Calcular horários
+    const inicio = new Date(`${dataInicio}T08:00:00`);
+    const fim = new Date(inicio.getTime() + duracaoTotal * 60000);
+    
+    // Almoço padrão (12:00 - 13:00)
+    const almocoInicio = new Date(`${dataInicio}T12:00:00`);
+    const almocoFim = new Date(`${dataInicio}T13:00:00`);
+    
+    let html = `
+        <h5><strong>${titulo}</strong></h5>
+        <p class="mb-2">
+            <i class="fas fa-calendar"></i> ${formatDate(dataInicio)} | 
+            <i class="fas fa-clock"></i> ${formatTime(inicio)} - ${formatTime(fim)}
+            (${duracaoTotal} minutos)
+        </p>
+    `;
+    
+    // Timeline visual
+    html += '<div class="timeline mt-3">';
+    html += `
+        <div class="time-block">
+            <strong><i class="fas fa-play"></i> Início</strong><br>
+            ${formatTime(inicio)} - Abertura e Boas-vindas
+        </div>
+    `;
+    
+    // Intervalo de almoço
+    if (fim > almocoInicio) {
+        html += `
+            <div class="time-block intervalo">
+                <strong><i class="fas fa-utensils"></i> Almoço</strong><br>
+                ${formatTime(almocoInicio)} - ${formatTime(almocoFim)}
+            </div>
+        `;
+    }
+    
+    // Encerramento
+    html += `
+        <div class="time-block encerramento">
+            <strong><i class="fas fa-flag-checkered"></i> Encerramento</strong><br>
+            ${formatTime(fim)} - Término das atividades
+        </div>
+    `;
+    
+    html += '</div>';
+    
+    // Perfis selecionados
+    const perfisSelecionados = [];
+    document.querySelectorAll('input[name="perfis"]:checked').forEach(checkbox => {
+        perfisSelecionados.push(checkbox.value);
+    });
+    
+    if (perfisSelecionados.length > 0) {
+        html += '<div class="mt-3"><strong>Acesso para:</strong><br>';
+        perfisSelecionados.forEach(perfil => {
+            html += `<span class="perfil-badge">${perfil}</span>`;
+        });
+        html += '</div>';
+    }
+    
+    preview.innerHTML = html;
+}
+
+function formatDate(dateStr) {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function formatTime(date) {
+    return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// Event listeners
+document.getElementById('titulo').addEventListener('input', updatePreview);
+document.getElementById('data_inicio').addEventListener('change', updatePreview);
+document.getElementById('duracao_total').addEventListener('input', updatePreview);
+document.querySelectorAll('input[name="perfis"]').forEach(checkbox => {
+    checkbox.addEventListener('change', updatePreview);
+});
+
+// Sistema dinâmico de turmas por perfil
+const turmasPorPerfil = {{ turmas_por_perfil | tojson | safe }};
+
+document.querySelectorAll('.perfil-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        atualizarTurmas(this.checked, this.value, turmasPorPerfil);
+    });
+});
+
+function atualizarTurmas(checked, perfil, turmasPorPerfil) {
+    const container = document.getElementById('turmas-container');
+    
+    if (!checked) {
+        // Remover turmas deste perfil
+        container.querySelectorAll(`[data-perfil="${perfil}"]`).forEach(el => el.remove());
+        
+        // Se não há mais perfis selecionados, mostrar mensagem
+        if (document.querySelectorAll('.perfil-checkbox:checked').length === 0) {
+            container.innerHTML = '<p class="text-muted">Selecione um perfil para ver as turmas disponíveis</p>';
+        }
+        return;
+    }
+    
+    // Remover mensagem inicial se existir
+    const msgInicial = container.querySelector('.text-muted');
+    if (msgInicial) {
+        msgInicial.remove();
+    }
+    
+    // Adicionar opção "Todas as turmas (atuais e futuras)" - MARCADA POR PADRÃO
+    if (!container.querySelector(`[data-turma="todas_${perfil}"]`)) {
+        const divTodas = document.createElement('div');
+        divTodas.className = 'form-check border-bottom pb-2 mb-2';
+        divTodas.setAttribute('data-perfil', perfil);
+        divTodas.setAttribute('data-turma', `todas_${perfil}`);
+        divTodas.setAttribute('data-todas', 'true');
+        
+        divTodas.innerHTML = `
+            <input class="form-check-input todas-turmas-checkbox" type="checkbox" 
+                   name="turmas" value="todas_${perfil}" 
+                   id="turma_todas_${perfil}" checked
+                   data-perfil="${perfil}">
+            <label class="form-check-label fw-bold text-primary" for="turma_todas_${perfil}">
+                <i class="fas fa-users"></i> Todas as turmas ${perfil.charAt(0).toUpperCase() + perfil.slice(1)} (atuais e futuras)
+            </label>
+            <small class="text-muted d-block">Inclui automaticamente todas as turmas atuais e futuras deste perfil</small>
+        `;
+        
+        container.appendChild(divTodas);
+        
+        // Adicionar event listener para "Todas as turmas"
+        divTodas.querySelector('.todas-turmas-checkbox').addEventListener('change', function() {
+            toggleTurmasDoPerfil(perfil, this.checked);
+        });
+    }
+    
+    // Adicionar turmas específicas (para desmarcar individualmente)
+    const turmasDoPerfil = turmasPorPerfil[perfil] || [];
+    
+    turmasDoPerfil.forEach(turma => {
+        // Verificar se já existe
+        if (!container.querySelector(`[data-turma="${turma.replace(/[^a-zA-Z0-9]/g, '_')}"]`)) {
+            const div = document.createElement('div');
+            div.className = 'form-check ms-3';
+            div.setAttribute('data-perfil', perfil);
+            div.setAttribute('data-turma', turma.replace(/[^a-zA-Z0-9]/g, '_'));
+            div.setAttribute('data-especifica', 'true');
+            
+            div.innerHTML = `
+                <input class="form-check-input turma-especifica-checkbox" type="checkbox" 
+                       name="turmas_excluir" value="EXCLUIR_${turma}" 
+                       id="turma_${turma.replace(/[^a-zA-Z0-9]/g, '_')}"
+                       data-perfil="${perfil}">
+                <label class="form-check-label text-muted" for="turma_${turma.replace(/[^a-zA-Z0-9]/g, '_')}">
+                    <i class="fas fa-minus-circle"></i> Excluir: ${turma}
+                </label>
+            `;
+            
+            container.appendChild(div);
+        }
+    });
+}
+
+function toggleTurmasDoPerfil(perfil, marcarTodas) {
+    const container = document.getElementById('turmas-container');
+    const turmasEspecificas = container.querySelectorAll(`[data-perfil="${perfil}"][data-especifica="true"]`);
+    
+    turmasEspecificas.forEach(turmaDiv => {
+        const checkbox = turmaDiv.querySelector('.turma-especifica-checkbox');
+        if (marcarTodas) {
+            // Se marcar "todas", desmarcar todas as exclusões
+            checkbox.checked = false;
+        }
+        // Se desmarcar "todas", mantém as exclusões individuais como estão
+    });
+}
+
+// Inicializar
+updatePreview();
+</script>
+{% endblock %}

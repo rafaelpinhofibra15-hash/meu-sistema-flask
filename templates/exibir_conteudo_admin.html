@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}Visualizar Conteúdo (Admin){% endblock %}
+
+{% block extra_css %}
+<style>
+.conteudo-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.tela-container {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    margin-bottom: 30px;
+    overflow: hidden;
+}
+
+.tela-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px 30px;
+    text-align: center;
+}
+
+.tela-body {
+    padding: 30px;
+}
+
+.tela-conteudo {
+    line-height: 1.6;
+    font-size: 16px;
+}
+
+.tela-conteudo img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.admin-badge {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #dc3545;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: bold;
+    z-index: 1000;
+}
+
+.quiz-container {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    padding: 30px;
+    margin-bottom: 20px;
+}
+
+.quiz-pergunta {
+    margin-bottom: 25px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #eee;
+}
+
+.quiz-pergunta h5 {
+    color: #333;
+    margin-bottom: 15px;
+}
+
+.quiz-opcoes {
+    list-style: none;
+    padding: 0;
+}
+
+.quiz-opcoes li {
+    background: #f8f9fa;
+    margin-bottom: 10px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    border-left: 4px solid #007bff;
+}
+
+.quiz-opcoes li:hover {
+    background: #e9ecef;
+}
+
+.btn-visualizar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    padding: 12px 30px;
+    border-radius: 25px;
+    color: white;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn-visualizar:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-badge">
+    <i class="fas fa-user-shield"></i> MODO ADMIN
+</div>
+
+<div class="conteudo-container">
+    <!-- Cabeçalho do Conteúdo -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">
+                {% if conteudo.tipo == 'texto' %}
+                    <i class="fas fa-file-alt text-primary"></i> 
+                {% else %}
+                    <i class="fas fa-question-circle text-info"></i> 
+                {% endif %}
+                {{ conteudo.titulo }}
+            </h2>
+            <div class="small text-muted">
+                <span class="badge tipo-badge bg-{{ 'success' if conteudo.tipo == 'texto' else 'info' }}">
+                    {{ 'Texto' if conteudo.tipo == 'texto' else 'Quiz' }}
+                </span>
+                <span class="badge status-badge bg-{{ 'success' if conteudo.ativo else 'secondary' }} ms-1">
+                    {{ 'Ativo' if conteudo.ativo else 'Inativo' }}
+                </span>
+                <span class="badge bg-warning text-dark ms-1">
+                    {{ conteudo.regra_exibicao|replace('_', ' ')|title }}
+                </span>
+            </div>
+        </div>
+        <a href="{{ url_for('admin_conteudos') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> Voltar
+        </a>
+    </div>
+
+    {% if conteudo.tipo == 'texto' %}
+        <!-- Conteúdo tipo Texto -->
+        {% set tela = conteudo.telas[0] if conteudo.telas else none %}
+        
+        {% if tela %}
+            <div class="tela-container">
+                {% if tela.titulo %}
+                    <div class="tela-header">
+                        <h4 class="mb-0">{{ tela.titulo }}</h4>
+                    </div>
+                {% endif %}
+                
+                <div class="tela-body">
+                    {% if tela.video_url %}
+                        {% if tela.video_url.startswith('/uploads/') %}
+                            <video src="{{ tela.video_url }}" 
+                                   class="img-fluid d-block mx-auto mb-4" 
+                                   style="max-height: 400px; width: 100%;"
+                                   {% if tela.video_auto_play %}autoplay{% endif %} 
+                                   {% if tela.video_mostrar_conteudo %}onended="mostrarConteudo()" {% endif %} 
+                                   controls>
+                                Seu navegador não suporta vídeo.
+                            </video>
+                        {% elif tela.video_url.startswith('http') %}
+                            <video src="{{ tela.video_url }}" 
+                                   class="img-fluid d-block mx-auto mb-4" 
+                                   style="max-height: 400px; width: 100%;"
+                                   {% if tela.video_auto_play %}autoplay{% endif %} 
+                                   {% if tela.video_mostrar_conteudo %}onended="mostrarConteudo()" {% endif %} 
+                                   controls>
+                                Seu navegador não suporta vídeo.
+                            </video>
+                        {% endif %}
+                        
+                        {% if tela.video_mostrar_conteudo %}
+                            <div id="conteudo_pos_video" style="display: none;">
+                        {% endif %}
+                    {% endif %}
+                    
+                    {% if tela.imagem_url %}
+                        {% if tela.imagem_url.startswith('/uploads/') %}
+                            <img src="{{ tela.imagem_url }}" class="img-fluid d-block mx-auto mb-4" alt="Imagem do conteúdo">
+                        {% elif tela.imagem_url.startswith('http') %}
+                            <img src="{{ tela.imagem_url }}" class="img-fluid d-block mx-auto mb-4" alt="Imagem do conteúdo" onerror="this.style.display='none'">
+                        {% endif %}
+                    {% endif %}
+                    
+                    <div class="tela-conteudo" {% if tela.video_url and tela.video_mostrar_conteudo %}id="conteudo_principal"{% endif %}>
+                        {% if tela.video_url and not tela.video_mostrar_conteudo %}
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i> Após assistir ao vídeo, o conteúdo não será exibido conforme configuração.
+                            </div>
+                        {% endif %}
+                        {{ tela.conteudo|safe }}
+                    </div>
+                    
+                    {% if tela.video_url and tela.video_mostrar_conteudo %}
+                        </div>
+                        
+                        <script>
+                        function mostrarConteudo() {
+                            document.getElementById('conteudo_pos_video').style.display = 'block';
+                        }
+                        </script>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle"></i> Este conteúdo não possui telas cadastradas.
+            </div>
+        {% endif %}
+
+    {% elif conteudo.tipo == 'quiz' %}
+        <!-- Conteúdo tipo Quiz -->
+        {% if conteudo.perguntas %}
+            {% for pergunta in conteudo.perguntas %}
+            <div class="quiz-container">
+                <div class="quiz-pergunta">
+                    <h5>
+                        <span class="badge bg-primary me-2">{{ loop.index }}</span>
+                        {% if pergunta.pergunta.startswith('[HTML]') %}
+                            {% set html_content = pergunta.pergunta[6:] %}
+                            {% if '<body>' in html_content %}
+                                {% set body_content = html_content.split('<body>')[1].split('</body>')[0] %}
+                                {{ body_content|safe }}
+                            {% else %}
+                                {{ html_content|safe }}
+                            {% endif %}
+                        {% else %}
+                            {{ pergunta.pergunta }}
+                        {% endif %}
+                    </h5>
+                    
+                    {% if pergunta.imagem_url %}
+                        {% if pergunta.imagem_url.startswith('/uploads/') %}
+                            <img src="{{ pergunta.imagem_url }}" class="img-fluid mb-3" alt="Imagem da pergunta">
+                        {% elif pergunta.imagem_url.startswith('http') %}
+                            <img src="{{ pergunta.imagem_url }}" class="img-fluid mb-3" alt="Imagem da pergunta" onerror="this.style.display='none'">
+                        {% endif %}
+                    {% endif %}
+                    
+                    {% if pergunta.opcoes %}
+                        <ul class="quiz-opcoes">
+                            {% for opcao in pergunta.opcoes %}
+                            <li>
+                                <i class="fas fa-circle text-primary me-2"></i>
+                                {{ opcao.opcao }}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle"></i> Este quiz não possui perguntas cadastradas.
+            </div>
+        {% endif %}
+    {% endif %}
+
+    <!-- Ações do Administrador -->
+    <div class="text-center mt-4">
+        <div class="btn-group">
+            <a href="{{ url_for('editar_conteudo', conteudo_id=conteudo.id) }}" class="btn btn-outline-primary">
+                <i class="fas fa-edit"></i> Editar
+            </a>
+            {% if conteudo.tipo == 'quiz' %}
+            <a href="{{ url_for('relatorio_quiz', conteudo_id=conteudo.id) }}" class="btn btn-outline-info">
+                <i class="fas fa-chart-bar"></i> Ver Respostas
+            </a>
+            {% endif %}
+            <a href="{{ url_for('admin_conteudos') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-list"></i> Lista de Conteúdos
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

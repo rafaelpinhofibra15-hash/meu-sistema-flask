@@ -1,0 +1,537 @@
+{% extends "base.html" %}
+
+{% block title %}Criar Texto Informativo{% endblock %}
+
+{% block extra_css %}
+<style>
+.tela-item {
+    border: 2px dashed #dee2e6;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    background: #f8f9fa;
+}
+.tela-item.filled {
+    border-style: solid;
+    border-color: #28a745;
+    background: #fff;
+}
+.btn-add-tela {
+    border: 2px dashed #28a745;
+    color: #28a745;
+    background: transparent;
+    padding: 15px;
+    width: 100%;
+    border-radius: 8px;
+    transition: all 0.3s;
+}
+.btn-add-tela:hover {
+    background: #28a745;
+    color: white;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="mb-4">
+        <h2 class="mb-1">
+            <i class="fas fa-file-alt text-success"></i> Criar Texto Informativo
+        </h2>
+        <p class="text-muted">Crie um conteúdo de texto com uma ou mais telas para exibição aos usuários</p>
+    </div>
+
+    <form method="POST" id="conteudoForm" enctype="multipart/form-data">
+        <!-- Configurações Básicas -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-cog"></i> Configurações</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="titulo" class="form-label">
+                                <i class="fas fa-heading"></i> Título do Conteúdo *
+                            </label>
+                            <input type="text" class="form-control" id="titulo" name="titulo" required
+                                   placeholder="Ex: Boas-vindas ao Sistema">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="ordem" class="form-label">
+                                <i class="fas fa-sort-numeric-down"></i> Ordem
+                            </label>
+                            <input type="number" class="form-control" id="ordem" name="ordem" value="0" min="0">
+                            <small class="form-text text-muted">Ordem de exibição (menor = primeiro)</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="regra_exibicao" class="form-label">
+                                <i class="fas fa-eye"></i> Quando Exibir *
+                            </label>
+                            <select class="form-select" id="regra_exibicao" name="regra_exibicao" required onchange="toggleIntervalo()">
+                                <option value="primeiro_acesso">Primeiro acesso</option>
+                                <option value="segundo_acesso">Segundo acesso</option>
+                                <option value="cada_x_acessos">A cada X acessos</option>
+                                <option value="cada_x_dias">A cada X dias</option>
+                                <option value="dia_x_apos_login">No dia X após login</option>
+                                <option value="sempre">Sempre após login</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Intervalo de Acessos -->
+                <div class="row" id="intervaloAcessosRow" style="display: none;">
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="intervalo_acessos" class="form-label">
+                                <i class="fas fa-redo"></i> Intervalo de Acessos
+                            </label>
+                            <input type="number" class="form-control" id="intervalo_acessos" name="intervalo_acessos" 
+                                   value="1" min="1">
+                            <small class="form-text text-muted">Ex: A cada 5 acessos</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Intervalo de Dias -->
+                <div class="row" id="intervaloDiasRow" style="display: none;">
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="intervalo_dias" class="form-label">
+                                <i class="fas fa-calendar-alt"></i> Intervalo em Dias
+                            </label>
+                            <input type="number" class="form-control" id="intervalo_dias" name="intervalo_dias" 
+                                   value="1" min="1">
+                            <small class="form-text text-muted">Ex: A cada 7 dias. Evita repetir no mesmo dia.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dia X Após Login -->
+                <div class="row" id="diaXAposLoginRow" style="display: none;">
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="dia_x_apos_login" class="form-label">
+                                <i class="fas fa-calendar-day"></i> Dia Após Login
+                            </label>
+                            <input type="number" class="form-control" id="dia_x_apos_login" name="dia_x_apos_login" 
+                                   value="1" min="1">
+                            <small class="form-text text-muted">Ex: No 5º dia após o primeiro login</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Permissões de Acesso -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-users"></i> Permissões de Acesso</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">Selecione quais perfis de usuários terão acesso a este conteúdo:</p>
+                <div class="row">
+                    {% for perfil in perfis_list %}
+                    <div class="col-md-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="perfis" value="{{ perfil }}" id="perfil_{{ perfil }}" checked>
+                            <label class="form-check-label" for="perfil_{{ perfil }}">
+                                {{ perfil | title }}
+                            </label>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <small class="form-text text-muted">
+                    <i class="fas fa-info-circle"></i> Se nenhum perfil for selecionado, o conteúdo ficará disponível para todos.
+                </small>
+            </div>
+        </div>
+
+        <!-- Telas do Conteúdo -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-desktop"></i> Telas do Conteúdo</h5>
+                <span class="badge bg-light text-dark" id="contadorTelas">1 tela</span>
+            </div>
+            <div class="card-body" id="telasContainer">
+                <!-- Tela 1 -->
+                <div class="tela-item" data-tela="1">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="mb-0"><i class="fas fa-window-maximize"></i> Tela 1</h6>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="form-label">Título da Tela</label>
+                        <input type="text" class="form-control" name="tela_titulo[]" 
+                               placeholder="Título opcional desta tela">
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="form-label">Conteúdo *</label>
+                        <textarea class="form-control" name="tela_conteudo[]" rows="6" required
+                                  placeholder="Digite o conteúdo desta tela. Você pode usar HTML para formatação."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-image"></i> Imagem (opcional)
+                        </label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <input type="file" class="form-control" name="tela_imagem_file[]" 
+                                       accept="image/*" onchange="uploadImageFile(this, 1)">
+                                <small class="form-text text-muted">Upload ou URL externa</small>
+                            </div>
+                            <div class="col-md-6">
+                                <input type="url" class="form-control" name="tela_imagem[]" 
+                                       placeholder="https://exemplo.com/imagem.jpg">
+                                <small class="form-text text-muted">URL da imagem (se não fizer upload)</small>
+                            </div>
+                        </div>
+                        <div id="preview_1" class="mt-2"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-video"></i> Vídeo (opcional)
+                        </label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <input type="file" class="form-control" name="tela_video_file[]" 
+                                       accept="video/*" onchange="uploadVideoFile(this, 1)">
+                                <small class="form-text text-muted">Upload ou URL externa</small>
+                            </div>
+                            <div class="col-md-6">
+                                <input type="url" class="form-control" name="tela_video[]" 
+                                       placeholder="https://exemplo.com/video.mp4">
+                                <small class="form-text text-muted">URL do vídeo (se não fizer upload)</small>
+                            </div>
+                        </div>
+                        <div id="video_preview_1" class="mt-2"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-cog"></i> Configurações do Vídeo
+                        </label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" name="tela_video_auto_play[]" 
+                                           id="video_auto_play_1" value="1">
+                                    <label class="form-check-label" for="video_auto_play_1">
+                                        <i class="fas fa-play"></i> Reproduzir automaticamente
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" name="tela_video_mostrar_conteudo[]" 
+                                           id="video_mostrar_conteudo_1" value="1" checked>
+                                    <label class="form-check-label" for="video_mostrar_conteudo_1">
+                                        <i class="fas fa-eye"></i> Mostrar conteúdo após o vídeo
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button type="button" class="btn btn-add-tela" onclick="adicionarTela()">
+                    <i class="fas fa-plus"></i> Adicionar Nova Tela
+                </button>
+            </div>
+        </div>
+
+        <!-- Botões -->
+        <div class="d-flex justify-content-between">
+            <a href="{{ url_for('admin_conteudos') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Voltar
+            </a>
+            <button type="submit" class="btn btn-success btn-lg">
+                <i class="fas fa-save"></i> Criar Conteúdo
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let contadorTelas = 1;
+
+function toggleIntervalo() {
+    const regra = document.getElementById('regra_exibicao').value;
+    const intervaloAcessosRow = document.getElementById('intervaloAcessosRow');
+    const intervaloDiasRow = document.getElementById('intervaloDiasRow');
+    const diaXAposLoginRow = document.getElementById('diaXAposLoginRow');
+    
+    // Esconder todos inicialmente
+    intervaloAcessosRow.style.display = 'none';
+    intervaloDiasRow.style.display = 'none';
+    diaXAposLoginRow.style.display = 'none';
+    
+    if (regra === 'cada_x_acessos') {
+        intervaloAcessosRow.style.display = 'block';
+    } else if (regra === 'cada_x_dias') {
+        intervaloDiasRow.style.display = 'block';
+    } else if (regra === 'dia_x_apos_login') {
+        diaXAposLoginRow.style.display = 'block';
+    }
+}
+
+function adicionarTela() {
+    contadorTelas++;
+    const container = document.getElementById('telasContainer');
+    
+    const telaHTML = `
+        <div class="tela-item" data-tela="${contadorTelas}">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0"><i class="fas fa-window-maximize"></i> Tela ${contadorTelas}</h6>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerTela(this)">
+                    <i class="fas fa-trash"></i> Remover
+                </button>
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label">Título da Tela</label>
+                <input type="text" class="form-control" name="tela_titulo[]" 
+                       placeholder="Título opcional desta tela">
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label">Conteúdo *</label>
+                <textarea class="form-control" name="tela_conteudo[]" rows="6" required
+                          placeholder="Digite o conteúdo desta tela. Você pode usar HTML para formatação."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-image"></i> Imagem (opcional)
+                </label>
+                <div class="row">
+                    <div class="col-md-6">
+                        <input type="file" class="form-control" name="tela_imagem_file[]" 
+                               accept="image/*" onchange="uploadImageFile(this, ${contadorTelas})">
+                        <small class="form-text text-muted">Upload ou URL externa</small>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="url" class="form-control" name="tela_imagem[]" 
+                               placeholder="https://exemplo.com/imagem.jpg">
+                        <small class="form-text text-muted">URL da imagem (se não fizer upload)</small>
+                    </div>
+                </div>
+                <div id="preview_${contadorTelas}" class="mt-2"></div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-video"></i> Vídeo (opcional)
+                </label>
+                <div class="row">
+                    <div class="col-md-6">
+                        <input type="file" class="form-control" name="tela_video_file[]" 
+                               accept="video/*" onchange="uploadVideoFile(this, ${contadorTelas})">
+                        <small class="form-text text-muted">Upload ou URL externa</small>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="url" class="form-control" name="tela_video[]" 
+                               placeholder="https://exemplo.com/video.mp4">
+                        <small class="form-text text-muted">URL do vídeo (se não fizer upload)</small>
+                    </div>
+                </div>
+                <div id="video_preview_${contadorTelas}" class="mt-2"></div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-cog"></i> Configurações do Vídeo
+                </label>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="tela_video_auto_play[]" 
+                                   id="video_auto_play_${contadorTelas}" value="1">
+                            <label class="form-check-label" for="video_auto_play_${contadorTelas}">
+                                <i class="fas fa-play"></i> Reproduzir automaticamente
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="tela_video_mostrar_conteudo[]" 
+                                   id="video_mostrar_conteudo_${contadorTelas}" value="1" checked>
+                            <label class="form-check-label" for="video_mostrar_conteudo_${contadorTelas}">
+                                <i class="fas fa-eye"></i> Mostrar conteúdo após o vídeo
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    container.insertAdjacentHTML('beforeend', telaHTML);
+    atualizarContador();
+}
+
+function removerTela(btn) {
+    const tela = btn.closest('.tela-item');
+    tela.remove();
+    
+    // Reordenar números das telas
+    const telas = document.querySelectorAll('.tela-item');
+    telas.forEach((t, index) => {
+        t.setAttribute('data-tela', index + 1);
+        t.querySelector('h6').innerHTML = `<i class="fas fa-window-maximize"></i> Tela ${index + 1}`;
+    });
+    
+    contadorTelas = telas.length;
+    atualizarContador();
+}
+
+function atualizarContador() {
+    const total = document.querySelectorAll('.tela-item').length;
+    document.getElementById('contadorTelas').textContent = total + (total === 1 ? ' tela' : ' telas');
+}
+
+// Validar formulário antes de enviar
+document.getElementById('conteudoForm').addEventListener('submit', function(e) {
+    const telas = document.querySelectorAll('.tela-item');
+    if (telas.length === 0) {
+        e.preventDefault();
+        alert('Adicione pelo menos uma tela!');
+        return false;
+    }
+    
+    // Verificar se todas as telas têm conteúdo
+    let valido = true;
+    telas.forEach((tela, index) => {
+        const conteudo = tela.querySelector('textarea[name="tela_conteudo[]"]').value.trim();
+        if (!conteudo) {
+            valido = false;
+        }
+    });
+    
+    if (!valido) {
+        e.preventDefault();
+        alert('Preencha o conteúdo de todas as telas!');
+        return false;
+    }
+});
+
+// Função para preview de imagem
+function previewImage(input, telaIndex) {
+    const preview = document.getElementById(`preview_${telaIndex}`);
+    
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.innerHTML = `
+                <img src="${e.target.result}" class="img-fluid rounded" style="max-height: 200px;">
+                <small class="text-success d-block mt-1">
+                    <i class="fas fa-check-circle"></i> Imagem selecionada: ${input.files[0].name}
+                </small>
+            `;
+        };
+        reader.readAsDataURL(input.files[0]);
+    } else {
+        preview.innerHTML = '';
+    }
+}
+
+// Função para preview de vídeo
+function previewVideo(input, telaIndex) {
+    const preview = document.getElementById(`video_preview_${telaIndex}`);
+    
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.innerHTML = `
+                <video src="${e.target.result}" class="img-fluid rounded" style="max-height: 200px;" controls>
+                    Seu navegador não suporta vídeo.
+                </video>
+                <small class="text-success d-block mt-1">
+                    <i class="fas fa-check-circle"></i> Vídeo selecionado: ${input.files[0].name}
+                </small>
+            `;
+        };
+        reader.readAsDataURL(input.files[0]);
+    } else {
+        preview.innerHTML = '';
+    }
+}
+
+// Função para upload de vídeo via AJAX
+async function uploadVideoFile(input, telaIndex) {
+    if (!input.files || !input.files[0]) return;
+    
+    const formData = new FormData();
+    formData.append('file', input.files[0]);
+    formData.append('folder', 'conteudos');
+    
+    try {
+        const response = await fetch('/upload_video', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            // Preencher o campo URL com o caminho retornado
+            const urlInput = input.closest('.tela-item').querySelector('input[name="tela_video[]"]');
+            urlInput.value = result.url;
+            
+            // Mostrar preview
+            const preview = document.getElementById(`video_preview_${telaIndex}`);
+            preview.innerHTML = `
+                <video src="${result.url}" class="img-fluid rounded" style="max-height: 200px;" controls>
+                    Seu navegador não suporta vídeo.
+                </video>
+                <small class="text-success d-block mt-1">
+                    <i class="fas fa-check-circle"></i> Upload realizado!
+                </small>
+            `;
+        } else {
+            alert('Erro no upload: ' + result.error);
+        }
+    } catch (error) {
+        alert('Erro no upload: ' + error.message);
+    }
+}
+async function uploadImageFile(input, telaIndex) {
+    if (!input.files || !input.files[0]) return;
+    
+    const formData = new FormData();
+    formData.append('file', input.files[0]);
+    formData.append('folder', 'conteudos');
+    
+    try {
+        const response = await fetch('/upload_imagem', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            // Preencher o campo URL com o caminho retornado
+            const urlInput = input.closest('.tela-item').querySelector('input[name="tela_imagem[]"]');
+            urlInput.value = result.url;
+            
+            // Mostrar preview
+            const preview = document.getElementById(`preview_${telaIndex}`);
+            preview.innerHTML = `
+                <img src="${result.url}" class="img-fluid rounded" style="max-height: 200px;">
+                <small class="text-success d-block mt-1">
+                    <i class="fas fa-check-circle"></i> Upload realizado!
+                </small>
+            `;
+        } else {
+            alert('Erro no upload: ' + result.error);
+        }
+    } catch (error) {
+        alert('Erro no upload: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

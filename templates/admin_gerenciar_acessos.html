@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Gerenciar Acesso por Perfil - Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=20240319" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css?v=20240319">
+    <style>
+        /* CSS FORÇADO COM TIMESTAMP - ATUALIZADO EM 2024-03-19 18:34 */
+        body {
+            background: #e9ecef !important;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            padding: 1rem 0 !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            z-index: 1000 !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1) !important;
+        }
+        .navbar-brand, .nav-link {
+            color: white !important;
+            font-weight: 600 !important;
+        }
+        .main-container {
+            margin-top: 80px !important;
+            padding: 20px !important;
+        }
+        .section {
+            background: white !important;
+            border-radius: 12px !important;
+            padding: 25px !important;
+            margin-bottom: 20px !important;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08) !important;
+        }
+        .section-title {
+            font-size: 20px !important;
+            font-weight: 800 !important;
+            color: #1a1a1a !important;
+            margin-bottom: 15px !important;
+            position: sticky !important;
+            top: 100px !important;
+            background: white !important;
+            padding: 15px 0 !important;
+            z-index: 100 !important;
+            border-bottom: 2px solid #667eea !important;
+            margin: -25px -25px 15px -25px !important;
+            padding-left: 25px !important;
+            padding-right: 25px !important;
+        }
+        .table-container {
+            border-radius: 8px !important;
+            overflow: auto !important;
+            max-height: 600px !important;
+            overflow-x: scroll !important; /* FORÇA ROLAGEM HORIZONTAL */
+            overflow-y: auto !important;
+            border: 1px solid #e0e0e0 !important;
+            background: white !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            position: relative !important;
+        }
+        .table {
+            margin-bottom: 0 !important;
+            min-width: 3100px !important;
+            width: 3100px !important; /* LARGURA TOTAL AJUSTADA */
+            max-width: 3100px !important;
+            table-layout: fixed !important; /* IMPEDE AJUSTE AUTOMÁTICO */
+        }
+        .table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            color: white !important;
+            font-weight: 600 !important;
+            border: none !important;
+            padding: 8px 5px !important;
+            font-size: 11px !important;
+            text-align: center !important;
+            white-space: normal !important;
+            line-height: 1.1 !important;
+            position: sticky !important;
+            top: 0 !important;
+            z-index: 10 !important;
+            width: 80px !important; /* LARGURA FIXA FORÇADA */
+            min-width: 80px !important;
+            max-width: 80px !important;
+        }
+        .table td {
+            padding: 8px 5px !important;
+            vertical-align: middle !important;
+            border-bottom: 1px solid #f0f0f0 !important;
+            white-space: nowrap !important;
+            background: white !important;
+            border: none !important;
+            width: 80px !important; /* LARGURA FIXA FORÇADA */
+            min-width: 80px !important;
+            max-width: 80px !important;
+            overflow: hidden !important;
+        }
+        .table td:first-child {
+            white-space: normal !important;
+            vertical-align: middle !important;
+            padding: 8px 5px !important;
+            width: 900px !important; /* LARGURA FIXA FORÇADA - 3X MAIOR */
+            min-width: 900px !important;
+            max-width: 900px !important;
+        }
+        .table td:nth-child(n+2) {
+            background: #f8f9ff !important;
+            border-left: 1px solid #e9ecef !important;
+            border-right: 1px solid #e9ecef !important;
+        }
+        .table td:nth-child(n+2):hover {
+            background: #e8f4ff !important;
+        }
+        .table td:last-child {
+            background: #fff5f5 !important;
+            border-left: 1px solid #ffebee !important;
+            border-right: 1px solid #ffebee !important;
+            width: 100px !important; /* LARGURA FIXA FORÇADA */
+            min-width: 100px !important;
+            max-width: 100px !important;
+        }
+        .table td:last-child:hover {
+            background: #ffebee !important;
+        }
+        /* FORÇAR BARRA DE ROLAGEM VISÍVEL */
+        .table-container::-webkit-scrollbar {
+            width: 12px !important;
+            height: 20px !important;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f1f1 !important;
+            border-radius: 6px !important;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #888 !important;
+            border-radius: 6px !important;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #555 !important;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container-fluid d-flex justify-content-between">
+            <span class="navbar-brand">🔐 Gerenciar Acesso por Perfil</span>
+            <div>
+                <a href="/admin" class="nav-link d-inline">Admin</a>
+                <a href="/logout" class="btn btn-danger btn-sm">Sair</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <!-- Estatísticas -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <h3>{{ urls_unicas|length }}</h3>
+                    <p>URLs Únicas</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <h3>{{ todos_perfis|length }}</h3>
+                    <p>Perfis</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <h3>{{ total_acessos }}</h3>
+                    <p>Total de Acessos</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <h3>{{ urls_unicas|selectattr('tem_acesso')|list|length }}</h3>
+                    <p>URLs com Acesso</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Busca -->
+        <div class="section">
+            <div class="section-title">🔍 Buscar Título</div>
+            <div class="search-box">
+                <input type="text" id="searchInput" class="form-control" placeholder="Digite o título do link para buscar...">
+            </div>
+        </div>
+
+        <!-- Tabela de Gerenciamento -->
+        <div class="section">
+            <div class="section-title">🔧 Gerenciar Acesso às URLs</div>
+            <form method="POST" action="/admin/gerenciar-acessos" id="formAcessos">
+                <div class="table-container">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th style="text-align: left;">
+                                    Título/Classificação 
+                                    <button type="button" 
+                                            class="btn btn-sm btn-outline-light ms-2"
+                                            onclick="ordenarPorTitulo()"
+                                            title="Ordenar A-Z">
+                                        <i class="fas fa-sort-alpha-down"></i>
+                                    </button>
+                                </th>
+                                {% for perfil in todos_perfis %}
+                                <th>{{ profiles_map.get(perfil, perfil).replace(' ', '<br>')|safe if ' ' in profiles_map.get(perfil, perfil) else profiles_map.get(perfil, perfil) }}</th>
+                                {% endfor %}
+                                <th style="width: 100px;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaUrls">
+                            {% for url_info in urls_unicas %}
+                            <tr data-title="{{ (url_info.titulo or '')|lower|trim }}" data-url="{{ url_info.url }}">
+                                <td>
+                                    <div class="title-text">
+                                        {% if url_info.titulo %}
+                                        {{ url_info.titulo|trim|replace('\n', '<br>')|safe }}
+                                        {% else %}
+                                        <em class="text-muted">Sem título</em>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                {% for perfil in todos_perfis %}
+                                <td>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" 
+                                               name="acessos[{{ url_info.url }}][{{ perfil }}]" 
+                                               value="1"
+                                               {% if perfil in url_info.perfis_com_acesso %}checked{% endif %}>
+                                    </div>
+                                </td>
+                                {% endfor %}
+                                <td>
+                                    <button type="button" 
+                                            class="btn btn-danger btn-sm delete-btn"
+                                            data-url="{{ url_info.url }}"
+                                            data-titulo="{{ (url_info.titulo or url_info.url[:50])|trim }}"
+                                            onclick="confirmarDelete(this)"
+                                            title="Excluir todos os links com esta URL">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="selectAll">
+                        <label class="form-check-label" for="selectAll">
+                            <strong>Marcar/Desmarcar Todos</strong>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="fas fa-save me-2"></i>Salvar Configurações
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Funcionalidade de busca
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('#tabelaUrls tr');
+            
+            rows.forEach(row => {
+                const title = row.getAttribute('data-title');
+                
+                if (title.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+
+        // Funcionalidade de marcar/desmarcar todos
+        document.getElementById('selectAll').addEventListener('change', function() {
+            const isChecked = this.checked;
+            const checkboxes = document.querySelectorAll('#tabelaUrls input[type="checkbox"]');
+            
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = isChecked;
+            });
+        });
+
+        // Atualizar o "Marcar Todos" quando algum checkbox individual mudar
+        document.querySelectorAll('#tabelaUrls input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                const allCheckboxes = document.querySelectorAll('#tabelaUrls input[type="checkbox"]');
+                const checkedCheckboxes = document.querySelectorAll('#tabelaUrls input[type="checkbox"]:checked');
+                
+                document.getElementById('selectAll').checked = allCheckboxes.length === checkedCheckboxes.length;
+            });
+        });
+
+        // Confirmação antes de salvar
+        document.getElementById('formAcessos').addEventListener('submit', function(e) {
+            console.log('DEBUG - Formulário sendo submetido');
+            
+            const checkedCount = document.querySelectorAll('#tabelaUrls input[type="checkbox"]:checked').length;
+            const totalUrls = parseInt('{{ urls_unicas|length }}');
+            const totalPerfis = parseInt('{{ todos_perfis|length }}');
+            const maxPossible = totalUrls * totalPerfis;
+            
+            // Contar URLs afetadas de forma compatível
+            let urlsAfetadas = 0;
+            const rows = document.querySelectorAll('#tabelaUrls tr');
+            rows.forEach(row => {
+                if (row.querySelector('input[type="checkbox"]:checked')) {
+                    urlsAfetadas++;
+                }
+            });
+            
+            const message = 'Tem certeza que deseja salvar?\n\n' +
+                          '✓ Acessos marcados: ' + checkedCount + ' de ' + maxPossible + ' possíveis\n' +
+                          '✓ URLs afetadas: ' + urlsAfetadas + ' de ' + totalUrls;
+            
+            console.log('DEBUG - Mostrando confirmação');
+            if (!confirm(message)) {
+                console.log('DEBUG - Usuário cancelou');
+                e.preventDefault();
+            } else {
+                console.log('DEBUG - Usuário confirmou, enviando formulário');
+                // Adicionar delay para poder ver os logs
+                setTimeout(() => {
+                    console.log('DEBUG - Formulário enviado com sucesso!');
+                }, 100);
+            }
+        });
+
+        // Função para confirmar exclusão
+        function confirmarDelete(btn) {
+            const url = btn.getAttribute('data-url');
+            const titulo = btn.getAttribute('data-titulo');
+            
+            const message = 'Tem certeza que deseja EXCLUIR este link?\n\n' +
+                          'Título: ' + titulo + '\n' +
+                          'URL: ' + url + '\n\n' +
+                          '⚠️ Esta ação irá remover TODOS os links com esta URL de todos os perfis!\n\n' +
+                          'Esta ação não pode ser desfeita!';
+            
+            if (confirm(message)) {
+                // Criar formulário dinâmico para enviar a requisição de exclusão
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/admin/deletar-link-por-url';
+                
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'url';
+                input.value = url;
+                
+                form.appendChild(input);
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+
+        // Função para ordenar por título A-Z
+        function ordenarPorTitulo() {
+            const tbody = document.getElementById('tabelaUrls');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            
+            // Ordenar linhas pelo título
+            rows.sort((a, b) => {
+                const titleA = a.querySelector('.title-text').textContent.trim().toLowerCase();
+                const titleB = b.querySelector('.title-text').textContent.trim().toLowerCase();
+                
+                // "Sem título" vai para o final
+                if (titleA.includes('sem título')) return 1;
+                if (titleB.includes('sem título')) return -1;
+                
+                return titleA.localeCompare(titleB);
+            });
+            
+            // Reordenar no DOM
+            rows.forEach(row => tbody.appendChild(row));
+            
+            // Feedback visual
+            const btn = event.target.closest('button');
+            const icon = btn.querySelector('i');
+            icon.className = 'fas fa-check';
+            setTimeout(() => {
+                icon.className = 'fas fa-sort-alpha-down';
+            }, 1000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,607 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Quiz{% endblock %}
+
+{% block extra_css %}
+<style>
+.pergunta-item {
+    border: 2px solid #17a2b8;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    background: #f8f9fa;
+}
+.opcao-item {
+    border: 1px dashed #adb5bd;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #fff;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Cabeçalho -->
+    <div class="mb-4">
+        <h2 class="mb-1">
+            <i class="fas fa-edit text-info"></i> Editar Quiz
+        </h2>
+        <p class="text-muted">Edite as configurações do quiz</p>
+    </div>
+
+    <form method="POST" id="quizForm">
+        <!-- Configurações Básicas -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-cog"></i> Configurações do Quiz</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="titulo" class="form-label">
+                                <i class="fas fa-heading"></i> Título do Quiz *
+                            </label>
+                            <input type="text" class="form-control" id="titulo" name="titulo" required
+                                   value="{{ conteudo.titulo }}">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="ordem" class="form-label">
+                                <i class="fas fa-sort-numeric-down"></i> Ordem
+                            </label>
+                            <input type="number" class="form-control" id="ordem" name="ordem" 
+                                   value="{{ conteudo.ordem }}" min="0">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="regra_exibicao" class="form-label">
+                                <i class="fas fa-eye"></i> Quando Exibir *
+                            </label>
+                            <select class="form-select" id="regra_exibicao" name="regra_exibicao" required onchange="toggleIntervalo()">
+                                <option value="primeiro_acesso" {% if conteudo.regra_exibicao == 'primeiro_acesso' %}selected{% endif %}>Primeiro acesso</option>
+                                <option value="segundo_acesso" {% if conteudo.regra_exibicao == 'segundo_acesso' %}selected{% endif %}>Segundo acesso</option>
+                                <option value="cada_x_acessos" {% if conteudo.regra_exibicao == 'cada_x_acessos' %}selected{% endif %}>A cada X acessos</option>
+                                <option value="cada_x_dias" {% if conteudo.regra_exibicao == 'cada_x_dias' %}selected{% endif %}>A cada X dias</option>
+                                <option value="sempre" {% if conteudo.regra_exibicao == 'sempre' %}selected{% endif %}>Sempre após login</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Intervalo de Acessos -->
+                <div class="row" id="intervaloAcessosRow" {% if conteudo.regra_exibicao != 'cada_x_acessos' %}style="display: none;"{% endif %}">
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="intervalo_acessos" class="form-label">
+                                <i class="fas fa-redo"></i> Intervalo de Acessos
+                            </label>
+                            <input type="number" class="form-control" id="intervalo_acessos" name="intervalo_acessos" 
+                                   value="{{ conteudo.intervalo_acessos or 1 }}" min="1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Intervalo de Dias -->
+                <div class="row" id="intervaloDiasRow" {% if conteudo.regra_exibicao != 'cada_x_dias' %}style="display: none;"{% endif %}">
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="intervalo_dias" class="form-label">
+                                <i class="fas fa-calendar-alt"></i> Intervalo em Dias
+                            </label>
+                            <input type="number" class="form-control" id="intervalo_dias" name="intervalo_dias" 
+                                   value="{{ conteudo.intervalo_dias or 1 }}" min="1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status Ativo -->
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="ativo" name="ativo" 
+                                       {% if conteudo.ativo %}checked{% endif %}>
+                                <label class="form-check-label" for="ativo">
+                                    <i class="fas fa-power-off"></i> Quiz Ativo
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Permissões de Acesso -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-users"></i> Permissões de Acesso</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">Selecione quais perfis de usuários terão acesso a este quiz:</p>
+                <div class="row">
+                    {% for perfil in perfis_list %}
+                    <div class="col-md-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="perfis" value="{{ perfil }}" id="perfil_{{ perfil }}"
+                                {% if permissoes %}
+                                    {% for p in permissoes %}
+                                        {% if p.perfil == perfil %}checked{% endif %}
+                                    {% endfor %}
+                                {% endif %}>
+                            <label class="form-check-label" for="perfil_{{ perfil }}">
+                                {{ perfil | title }}
+                            </label>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <small class="form-text text-muted">
+                    <i class="fas fa-info-circle"></i> Se nenhum perfil for selecionado, o quiz ficará disponível para todos.
+                </small>
+            </div>
+        </div>
+
+        <!-- Perguntas Editáveis -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-list-ol"></i> Perguntas do Quiz</h5>
+                <span class="badge bg-light text-dark" id="contadorPerguntas">{{ conteudo.perguntas|length }} pergunta(s)</span>
+            </div>
+            <div class="card-body" id="perguntasContainer" data-pergunta-count="{{ conteudo.perguntas|length }}">
+                {% if conteudo.perguntas %}
+                    {% for pergunta in conteudo.perguntas %}
+                    <div class="pergunta-item" data-pergunta="{{ loop.index0 }}">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0"><i class="fas fa-question-circle"></i> Pergunta {{ loop.index }}</h6>
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerPergunta(this)">
+                                <i class="fas fa-trash"></i> Remover
+                            </button>
+                        </div>
+
+                        <!-- ID da pergunta (para atualização) -->
+                        <input type="hidden" name="pergunta_id[]" value="{{ pergunta.id }}">
+
+                        <!-- Texto da pergunta -->
+                        <div class="form-group mb-3">
+                            <label class="form-label">Pergunta *</label>
+                            {% set pergunta_texto = pergunta.pergunta[6:] if pergunta.pergunta.startswith('[HTML]') else pergunta.pergunta %}
+                            {% set is_html = pergunta.pergunta.startswith('[HTML]') %}
+                            <textarea class="form-control" name="pergunta[]" rows="3" required
+                                      placeholder="Digite a pergunta aqui (pode usar HTML)">{{ pergunta_texto }}</textarea>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" name="pergunta_html[]" value="1"
+                                       id="pergunta_html_{{ loop.index0 }}" {% if is_html %}checked{% endif %}>
+                                <label class="form-check-label" for="pergunta_html_{{ loop.index0 }}">
+                                    <i class="fas fa-code"></i> Permitir HTML na pergunta
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Imagem da pergunta -->
+                        <div class="form-group mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-image"></i> Imagem da Pergunta (opcional)
+                            </label>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <input type="file" class="form-control" name="pergunta_imagem_file[]"
+                                           accept="image/*" onchange="previewImage(this, {{ loop.index0 }})">
+                                    <small class="form-text text-muted">Upload ou URL externa</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="url" class="form-control" name="pergunta_imagem[]"
+                                           value="{{ pergunta.imagem_url or '' }}"
+                                           placeholder="https://exemplo.com/imagem.jpg">
+                                    <small class="form-text text-muted">URL da imagem</small>
+                                </div>
+                            </div>
+                            {% if pergunta.imagem_url %}
+                                <div class="mt-2">
+                                    <img src="{{ pergunta.imagem_url }}" class="img-fluid" style="max-height: 100px;">
+                                </div>
+                            {% endif %}
+                            <div id="pergunta_preview_{{ loop.index0 }}" class="mt-2"></div>
+                        </div>
+
+                        <!-- Vídeo da pergunta -->
+                        <div class="form-group mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-video"></i> Vídeo da Pergunta (opcional)
+                            </label>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <input type="file" class="form-control" name="pergunta_video_file[]"
+                                           accept="video/*" onchange="previewVideo(this, {{ loop.index0 }})">
+                                    <small class="form-text text-muted">Upload ou URL externa</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="url" class="form-control" name="pergunta_video[]"
+                                           value="{{ pergunta.video_url or '' }}"
+                                           placeholder="https://exemplo.com/video.mp4">
+                                    <small class="form-text text-muted">URL do vídeo</small>
+                                </div>
+                            </div>
+                            {% if pergunta.video_url %}
+                                <div class="mt-2">
+                                    <video class="img-fluid" style="max-height: 100px;" controls>
+                                        <source src="{{ pergunta.video_url }}" type="video/mp4">
+                                    </video>
+                                </div>
+                            {% endif %}
+                            <div id="video_preview_{{ loop.index0 }}" class="mt-2"></div>
+                        </div>
+
+                        <!-- Opções -->
+                        <div class="opcoes-container" data-pergunta="{{ loop.index0 }}">
+                            <label class="form-label">
+                                <i class="fas fa-check-square"></i> Opções de Resposta *
+                            </label>
+
+                            {% for opcao in pergunta.opcoes %}
+                            <div class="opcao-item">
+                                <div class="row align-items-start">
+                                    <div class="col-md-1">
+                                        <div class="form-check mt-2">
+                                            <input class="form-check-input" type="radio" name="opcao_{{ loop.index0 }}_correta"
+                                                   value="{{ loop.index0 }}" id="opcao_{{ loop.index0 }}_correta_{{ loop.index0 }}"
+                                                   {% if opcao.correta == 1 %}checked{% endif %} title="Marcar como resposta correta">
+                                            <label class="form-check-label" for="opcao_{{ loop.index0 }}_correta_{{ loop.index0 }}">
+                                                <i class="fas fa-check-circle text-success"></i>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <input type="hidden" name="opcao_{{ loop.index0 }}_id[]" value="{{ opcao.id }}">
+                                        <input type="text" class="form-control" name="opcao_{{ loop.index0 }}[]" required
+                                               value="{{ opcao.opcao }}" placeholder="Opção {{ loop.index }}">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="file" class="form-control" name="opcao_{{ loop.index0 }}_imagem_file[]"
+                                               accept="image/*" onchange="previewOpcaoImage(this, {{ loop.index0 }}, {{ loop.index0 }})">
+                                        <small class="form-text text-muted">Upload imagem</small>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <input type="url" class="form-control" name="opcao_{{ loop.index0 }}_imagem[]"
+                                               value="{{ opcao.imagem_url or '' }}" placeholder="URL imagem">
+                                        <small class="form-text text-muted">URL externa</small>
+                                    </div>
+                                    <div class="col-md-1">
+                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerOpcao(this)">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-12">
+                                        <input type="text" class="form-control form-control-sm" name="opcao_{{ loop.index0 }}_feedback[]"
+                                               value="{{ opcao.feedback or '' }}"
+                                               placeholder="Feedback para esta alternativa (opcional)">
+                                    </div>
+                                </div>
+                                {% if opcao.imagem_url %}
+                                    <div class="mt-2">
+                                        <img src="{{ opcao.imagem_url }}" class="img-fluid" style="max-height: 80px;">
+                                    </div>
+                                {% endif %}
+                                <div id="opcao_preview_{{ loop.index0 }}_{{ loop.index0 }}" class="mt-2"></div>
+                            </div>
+                            {% endfor %}
+
+                            <button type="button" class="btn btn-outline-success btn-sm mt-2" onclick="adicionarOpcao({{ loop.index0 }})">
+                                <i class="fas fa-plus"></i> Adicionar Opção
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <button type="button" class="btn btn-outline-primary" onclick="adicionarPergunta()">
+                    <i class="fas fa-plus"></i> Adicionar Nova Pergunta
+                </button>
+            </div>
+        </div>
+
+        <!-- Botões -->
+        <div class="d-flex justify-content-between">
+            <a href="{{ url_for('admin_conteudos') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Voltar
+            </a>
+            <button type="submit" class="btn btn-info btn-lg text-white">
+                <i class="fas fa-save"></i> Salvar Alterações
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let contadorPerguntas = parseInt(document.getElementById('perguntasContainer').dataset.perguntaCount) || 0;
+
+function toggleIntervalo() {
+    const regra = document.getElementById('regra_exibicao').value;
+    const intervaloAcessosRow = document.getElementById('intervaloAcessosRow');
+    const intervaloDiasRow = document.getElementById('intervaloDiasRow');
+
+    intervaloAcessosRow.style.display = 'none';
+    intervaloDiasRow.style.display = 'none';
+
+    if (regra === 'cada_x_acessos') {
+        intervaloAcessosRow.style.display = 'block';
+    } else if (regra === 'cada_x_dias') {
+        intervaloDiasRow.style.display = 'block';
+    }
+}
+
+function adicionarPergunta() {
+    const index = contadorPerguntas;
+    contadorPerguntas++;
+    const container = document.getElementById('perguntasContainer');
+
+    const perguntaHTML = `
+        <div class="pergunta-item" data-pergunta="${index}">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0"><i class="fas fa-question-circle"></i> Nova Pergunta</h6>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerPergunta(this)">
+                    <i class="fas fa-trash"></i> Remover
+                </button>
+            </div>
+
+            <input type="hidden" name="pergunta_id[]" value="new_${index}">
+
+            <div class="form-group mb-3">
+                <label class="form-label">Pergunta *</label>
+                <textarea class="form-control" name="pergunta[]" rows="3" required
+                          placeholder="Digite a pergunta aqui (pode usar HTML)"></textarea>
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" name="pergunta_html[]" value="1"
+                           id="pergunta_html_${index}">
+                    <label class="form-check-label" for="pergunta_html_${index}">
+                        <i class="fas fa-code"></i> Permitir HTML na pergunta
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="form-label">
+                    <i class="fas fa-image"></i> Imagem da Pergunta (opcional)
+                </label>
+                <div class="row">
+                    <div class="col-md-6">
+                        <input type="file" class="form-control" name="pergunta_imagem_file[]"
+                               accept="image/*" onchange="previewImage(this, ${index})">
+                        <small class="form-text text-muted">Upload ou URL externa</small>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="url" class="form-control" name="pergunta_imagem[]"
+                               placeholder="https://exemplo.com/imagem.jpg">
+                        <small class="form-text text-muted">URL da imagem</small>
+                    </div>
+                </div>
+                <div id="pergunta_preview_${index}" class="mt-2"></div>
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="form-label">
+                    <i class="fas fa-video"></i> Vídeo da Pergunta (opcional)
+                </label>
+                <div class="row">
+                    <div class="col-md-6">
+                        <input type="file" class="form-control" name="pergunta_video_file[]"
+                               accept="video/*" onchange="previewVideo(this, ${index})">
+                        <small class="form-text text-muted">Upload ou URL externa</small>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="url" class="form-control" name="pergunta_video[]"
+                               placeholder="https://exemplo.com/video.mp4">
+                        <small class="form-text text-muted">URL do vídeo</small>
+                    </div>
+                </div>
+                <div id="video_preview_${index}" class="mt-2"></div>
+            </div>
+
+            <div class="opcoes-container" data-pergunta="${index}">
+                <label class="form-label">
+                    <i class="fas fa-check-square"></i> Opções de Resposta *
+                </label>
+
+                <div class="opcao-item">
+                    <div class="row align-items-start">
+                        <div class="col-md-1">
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="radio" name="opcao_${index}_correta" value="0"
+                                       id="opcao_${index}_correta_0" title="Marcar como resposta correta">
+                                <label class="form-check-label" for="opcao_${index}_correta_0">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <input type="hidden" name="opcao_${index}_id[]" value="new_0">
+                            <input type="text" class="form-control" name="opcao_${index}[]" required
+                                   placeholder="Opção 1">
+                        </div>
+                        <div class="col-md-3">
+                            <input type="file" class="form-control" name="opcao_${index}_imagem_file[]"
+                                   accept="image/*" onchange="previewOpcaoImage(this, ${index}, 0)">
+                            <small class="form-text text-muted">Upload imagem</small>
+                        </div>
+                        <div class="col-md-2">
+                            <input type="url" class="form-control" name="opcao_${index}_imagem[]"
+                                   placeholder="URL imagem">
+                            <small class="form-text text-muted">URL externa</small>
+                        </div>
+                        <div class="col-md-1">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerOpcao(this)">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-12">
+                            <input type="text" class="form-control form-control-sm" name="opcao_${index}_feedback[]"
+                                   placeholder="Feedback para esta alternativa (opcional)">
+                        </div>
+                    </div>
+                    <div id="opcao_preview_${index}_0" class="mt-2"></div>
+                </div>
+
+                <div class="opcao-item">
+                    <div class="row align-items-start">
+                        <div class="col-md-1">
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="radio" name="opcao_${index}_correta" value="1"
+                                       id="opcao_${index}_correta_1" title="Marcar como resposta correta">
+                                <label class="form-check-label" for="opcao_${index}_correta_1">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <input type="hidden" name="opcao_${index}_id[]" value="new_1">
+                            <input type="text" class="form-control" name="opcao_${index}[]" required
+                                   placeholder="Opção 2">
+                        </div>
+                        <div class="col-md-3">
+                            <input type="file" class="form-control" name="opcao_${index}_imagem_file[]"
+                                   accept="image/*" onchange="previewOpcaoImage(this, ${index}, 1)">
+                            <small class="form-text text-muted">Upload imagem</small>
+                        </div>
+                        <div class="col-md-2">
+                            <input type="url" class="form-control" name="opcao_${index}_imagem[]"
+                                   placeholder="URL imagem">
+                            <small class="form-text text-muted">URL externa</small>
+                        </div>
+                        <div class="col-md-1">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerOpcao(this)">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-12">
+                            <input type="text" class="form-control form-control-sm" name="opcao_${index}_feedback[]"
+                                   placeholder="Feedback para esta alternativa (opcional)">
+                        </div>
+                    </div>
+                    <div id="opcao_preview_${index}_1" class="mt-2"></div>
+                </div>
+
+                <button type="button" class="btn btn-outline-success btn-sm mt-2" onclick="adicionarOpcao(${index})">
+                    <i class="fas fa-plus"></i> Adicionar Opção
+                </button>
+            </div>
+        </div>
+    `;
+
+    container.insertAdjacentHTML('beforeend', perguntaHTML);
+    atualizarContador();
+}
+
+function removerPergunta(btn) {
+    const pergunta = btn.closest('.pergunta-item');
+    pergunta.remove();
+    atualizarContador();
+}
+
+function adicionarOpcao(perguntaIndex) {
+    const container = document.querySelector(`.opcoes-container[data-pergunta="${perguntaIndex}"]`);
+    const numOpcoes = container.querySelectorAll('.opcao-item').length;
+
+    const opcaoHTML = `
+        <div class="opcao-item">
+            <div class="row align-items-start">
+                <div class="col-md-1">
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="radio" name="opcao_${perguntaIndex}_correta" value="${numOpcoes}"
+                               id="opcao_${perguntaIndex}_correta_${numOpcoes}" title="Marcar como resposta correta">
+                        <label class="form-check-label" for="opcao_${perguntaIndex}_correta_${numOpcoes}">
+                            <i class="fas fa-check-circle text-success"></i>
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <input type="hidden" name="opcao_${perguntaIndex}_id[]" value="new_${numOpcoes}">
+                    <input type="text" class="form-control" name="opcao_${perguntaIndex}[]" required
+                           placeholder="Opção ${numOpcoes + 1}">
+                </div>
+                <div class="col-md-3">
+                    <input type="file" class="form-control" name="opcao_${perguntaIndex}_imagem_file[]"
+                           accept="image/*" onchange="previewOpcaoImage(this, ${perguntaIndex}, ${numOpcoes})">
+                    <small class="form-text text-muted">Upload imagem</small>
+                </div>
+                <div class="col-md-2">
+                    <input type="url" class="form-control" name="opcao_${perguntaIndex}_imagem[]"
+                           placeholder="URL imagem">
+                    <small class="form-text text-muted">URL externa</small>
+                </div>
+                <div class="col-md-1">
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerOpcao(this)">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-md-12">
+                    <input type="text" class="form-control form-control-sm" name="opcao_${perguntaIndex}_feedback[]"
+                           placeholder="Feedback para esta alternativa (opcional)">
+                </div>
+            </div>
+            <div id="opcao_preview_${perguntaIndex}_${numOpcoes}" class="mt-2"></div>
+        </div>
+    `;
+
+    container.insertAdjacentHTML('beforeend', opcaoHTML);
+}
+
+function removerOpcao(btn) {
+    const opcao = btn.closest('.opcao-item');
+    opcao.remove();
+}
+
+function atualizarContador() {
+    const total = document.querySelectorAll('.pergunta-item').length;
+    document.getElementById('contadorPerguntas').textContent = total + (total === 1 ? ' pergunta' : ' perguntas');
+}
+
+// Funções de preview
+function previewImage(input, perguntaIndex) {
+    const preview = document.getElementById(`pergunta_preview_${perguntaIndex}`);
+
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.innerHTML = `<img src="${e.target.result}" class="img-fluid" style="max-height: 100px;">`;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+function previewVideo(input, perguntaIndex) {
+    const preview = document.getElementById(`video_preview_${perguntaIndex}`);
+
+    if (input.files && input.files[0]) {
+        const url = URL.createObjectURL(input.files[0]);
+        preview.innerHTML = `<video class="img-fluid" style="max-height: 100px;" controls><source src="${url}" type="${input.files[0].type}"></video>`;
+    }
+}
+
+function previewOpcaoImage(input, perguntaIndex, opcaoIndex) {
+    const preview = document.getElementById(`opcao_preview_${perguntaIndex}_${opcaoIndex}`);
+
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.innerHTML = `<img src="${e.target.result}" class="img-fluid" style="max-height: 80px;">`;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endblock %}

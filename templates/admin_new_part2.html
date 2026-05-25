@@ -1,0 +1,490 @@
+            <div class="tab-pane fade" id="links" role="tabpanel">
+                <div class="section" style="margin-top: 20px;">
+                    <div class="section-title">➕ Cadastro de Novo Link</div>
+                    <form method="POST" action="/admin/create_link" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="link_titulo" class="form-label">Título</label>
+                            <input type="text" id="link_titulo" name="titulo" class="form-control" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Tipo de Link</label><br>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="link_type" id="link_type_url" value="url" checked>
+                                <label class="form-check-label" for="link_type_url">URL</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="link_type" id="link_type_file" value="file">
+                                <label class="form-check-label" for="link_type_file">Arquivo</label>
+                            </div>
+                        </div>
+
+                        <div id="url_input_container">
+                            <div class="form-group">
+                                <label for="link_url" class="form-label">URL</label>
+                                <input type="url" id="link_url" name="url" class="form-control" placeholder="https://exemplo.com">
+                            </div>
+                        </div>
+
+                        <div id="file_input_container" style="display: none;">
+                            <div class="form-group">
+                                <label for="link_file" class="form-label">Selecionar Arquivo</label>
+                                <select id="link_file" name="file_path" class="form-control">
+                                    <option value="">Selecione um arquivo...</option>
+                                    {% for folder in pdf_folders %}
+                                        {% if folder.files %}
+                                            <optgroup label="{{ folder.name }}">
+                                                {% for file in folder.files %}
+                                                    <option value="{{ folder.name }}/{{ file }}">{{ file }}</option>
+                                                {% endfor %}
+                                            </optgroup>
+                                        {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="link_perfil" class="form-label">Perfil</label>
+                            <select id="link_perfil" name="perfil" class="form-control" required>
+                                <option value="">Selecionar...</option>
+                                {% for profile in profiles %}
+                                <option value="{{ profile.slug }}">{{ profile.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="link_classificacao" class="form-label">Classificação (opcional)</label>
+                            <input type="text" id="link_classificacao" name="classificacao" class="form-control" placeholder="Ex: Importante, Urgente, etc.">
+                        </div>
+                        <div class="form-group">
+                            <label for="link_imagem" class="form-label">URL da Imagem (opcional)</label>
+                            <input type="url" id="link_imagem" name="imagem_url" class="form-control" placeholder="https://exemplo.com/imagem.jpg">
+                            <small class="form-text text-muted">URL de uma imagem para ser usada como banner (recomendado: 800x400px)</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">➕ Criar Link</button>
+                    </form>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">📋 Listagem de Links</div>
+                    <div class="d-flex justify-content-between align-items-center" style="margin-bottom: 15px;">
+                        <p class="text-muted mb-0">Gerencie os links cadastrados ou atualize URLs em massa.</p>
+                        <div class="d-flex gap-2">
+                            <a href="/admin/links/bulk-update" class="btn btn-outline-primary btn-sm">Atualizar URLs em Massa</a>
+                            {% if links %}
+                            <form method="POST" action="/admin/delete_links" id="form-delete-links" class="d-flex gap-2">
+                                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Remover links selecionados?')">Excluir Selecionados</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if links %}
+                    <div class="form-check" style="margin-bottom: 10px;">
+                        <input class="form-check-input" type="checkbox" id="select-all-links">
+                        <label class="form-check-label" for="select-all-links">Selecionar Todos</label>
+                    </div>
+                    <form method="POST" action="/admin/delete_links" id="form-delete-links-table">
+                        <div class="table-responsive" style="border: 1px solid #e0e0e0; border-radius: 5px;">
+                            <table id="linksTable" class="table table-hover" style="width:100%">
+                                <thead style="position: sticky; top: 0; background-color: #f8f9fa;">
+                                    <tr>
+                                        <th style="width:40px;"></th>
+                                        <th>Título</th>
+                                        <th>URL</th>
+                                        <th>Perfil</th>
+                                        <th style="width: 150px;">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for link in links %}
+                                    <tr>
+                                        <td><input type="checkbox" class="form-check-input link-checkbox" name="link_ids" value="{{ link.id }}"></td>
+                                        <td>{{ link.titulo }}</td>
+                                        <td><a href="{{ link.url }}" target="_blank" style="font-size: 12px; color: #667eea;">{{ link.url[:50] }}{% if link.url|length > 50 %}...{% endif %}</a></td>
+                                        <td><span class="badge bg-success">{{ link.perfil }}</span></td>
+                                        <td>
+                                            <button type="button" class="btn btn-edit" data-bs-toggle="modal" data-bs-target="#editLinkModal" data-link="{{ link.id }}" data-titulo="{{ link.titulo }}" data-url="{{ link.url }}" data-perfil="{{ link.perfil }}" data-classificacao="{{ link.classificacao or '' }}">✏️ Editar</button>
+                                            <a href="/admin/delete_link/{{ link.id }}" class="btn btn-danger" onclick="return confirm('Deletar?')">🗑️</a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </form>
+                    {% else %}
+                    <div class="empty-message">
+                        <p>Nenhum link cadastrado.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="perfis" role="tabpanel">
+                <div class="section" style="margin-top: 20px;">
+                    <div class="section-title">➕ Criar Novo Perfil</div>
+                    <form method="POST" action="/admin/create_profile">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="profile_name" class="form-label">Nome do Perfil</label>
+                                <input type="text" id="profile_name" name="nome" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile_slug" class="form-label">Identificador (slug)</label>
+                                <input type="text" id="profile_slug" name="slug" class="form-control" required>
+                                <small class="form-text text-muted">Deve conter apenas letras minúsculas, números e hifens</small>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">➕ Criar Perfil</button>
+                    </form>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">📋 Lista de Perfis</div>
+                    {% if profiles %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>Identificador</th>
+                                    <th style="width: 150px;">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for profile in profiles %}
+                                <tr>
+                                    <td>{{ profile.nome }}</td>
+                                    <td><code>{{ profile.slug }}</code></td>
+                                    <td>
+                                        <button type="button" class="btn btn-edit" data-bs-toggle="modal" data-bs-target="#editProfileModal" data-id="{{ profile.id }}" data-nome="{{ profile.nome }}" data-slug="{{ profile.slug }}">✏️ Editar</button>
+                                        <a href="/admin/delete_profile/{{ profile.id }}" class="btn btn-danger" onclick="return confirm('Tem certeza que deseja excluir este perfil? Esta ação não pode ser desfeita.')">🗑️</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-message">
+                        <p>Nenhum perfil cadastrado.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Edição de Usuário -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">✏️ Editar Usuário</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="" id="editUserForm">
+                    <div class="modal-body">
+                        <div class="form-group mb-3">
+                            <label for="edit_nome" class="form-label">Nome Completo</label>
+                            <input type="text" id="edit_nome" name="nome_completo" class="form-control" required>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="edit_login" class="form-label">Login</label>
+                            <input type="text" id="edit_login" name="login" class="form-control" required>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="edit_senha" class="form-label">Nova Senha (deixe em branco para manter a atual)</label>
+                            <input type="password" id="edit_senha" name="senha" class="form-control">
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="edit_perfil" class="form-label">Perfil</label>
+                            <select id="edit_perfil" name="perfil" class="form-control" required>
+                                {% for profile in profiles %}
+                                <option value="{{ profile.slug }}">{{ profile.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="edit_turma" class="form-label">Turma</label>
+                            <input type="text" id="edit_turma" name="turma" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Edição de Link -->
+    <div class="modal fade" id="editLinkModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">✏️ Editar Link</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="" id="editLinkForm">
+                    <div class="modal-body">
+                        <div class="form-group mb-3">
+                            <label for="edit_link_titulo" class="form-label">Título</label>
+                            <input type="text" id="edit_link_titulo" name="titulo" class="form-control" required>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="edit_link_url" class="form-label">URL</label>
+                            <input type="url" id="edit_link_url" name="url" class="form-control" required>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="edit_link_perfil" class="form-label">Perfil</label>
+                            <select id="edit_link_perfil" name="perfil" class="form-control" required>
+                                {% for profile in profiles %}
+                                <option value="{{ profile.slug }}">{{ profile.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="edit_link_classificacao" class="form-label">Classificação (opcional)</label>
+                            <input type="text" id="edit_link_classificacao" name="classificacao" class="form-control">
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="edit_link_imagem" class="form-label">URL da Imagem (opcional)</label>
+                            <input type="url" id="edit_link_imagem" name="imagem_url" class="form-control">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Edição de Perfil -->
+    <div class="modal fade" id="editProfileModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">✏️ Editar Perfil</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="" id="editProfileForm">
+                    <div class="modal-body">
+                        <div class="form-group mb-3">
+                            <label for="edit_profile_name" class="form-label">Nome do Perfil</label>
+                            <input type="text" id="edit_profile_name" name="nome" class="form-control" required>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="edit_profile_slug" class="form-label">Identificador (slug)</label>
+                            <input type="text" id="edit_profile_slug" name="slug" class="form-control" required>
+                            <small class="form-text text-muted">Deve conter apenas letras minúsculas, números e hifens</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts JavaScript -->
+    <script>
+        // Inicialização do DataTable
+        $(document).ready(function() {
+            $('#linksTable').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/pt-BR.json'
+                },
+                order: [[1, 'asc']],
+                pageLength: 25,
+                responsive: true
+            });
+
+            // Selecionar/deselecionar todos os checkboxes
+            $('#select-all').change(function() {
+                $('.user-checkbox').prop('checked', $(this).prop('checked'));
+            });
+
+            $('#select-all-links').change(function() {
+                $('.link-checkbox').prop('checked', $(this).prop('checked'));
+            });
+
+            // Atualizar legenda de links ao mudar o perfil
+            $('#perfil, #edit_perfil').change(function() {
+                const perfilSlug = $(this).val();
+                const $legendContent = $('#link-legend-content-new');
+                const $legendHelper = $('#link-legend-helper');
+                
+                if (!perfilSlug) {
+                    $legendContent.html('');
+                    $legendHelper.show();
+                    return;
+                }
+
+                $legendHelper.hide();
+                $legendContent.html('<div class="text-center"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Carregando...</span></div></div>');
+
+                // Buscar links do perfil selecionado
+                fetch(`/api/links_por_perfil/${perfilSlug}`)
+                    .then(response => response.json())
+                    .then(links => {
+                        if (links.length === 0) {
+                            $legendContent.html('<div class="link-legend-empty">Nenhum link disponível para este perfil.</div>');
+                            return;
+                        }
+
+                        let html = '';
+                        links.forEach(link => {
+                            html += `
+                                <div class="link-legend-item">
+                                    <div class="link-legend-info">
+                                        <strong>${link.titulo}</strong>
+                                        <small>${link.url}</small>
+                                    </div>
+                                </div>
+                            `;
+                        });
+
+                        $legendContent.html(html);
+                    })
+                    .catch(error => {
+                        console.error('Erro ao carregar links:', error);
+                        $legendContent.html('<div class="link-legend-empty">Erro ao carregar os links.</div>');
+                    });
+            });
+
+            // Configuração do modal de edição de usuário
+            $('#editModal').on('show.bs.modal', function(event) {
+                const button = $(event.relatedTarget);
+                const userId = button.data('user');
+                const modal = $(this);
+                
+                modal.find('#edit_nome').val(button.data('nome'));
+                modal.find('#edit_login').val(button.data('login'));
+                modal.find('#edit_perfil').val(button.data('perfil'));
+                modal.find('#edit_turma').val(button.data('turma'));
+                modal.find('form').attr('action', `/admin/update_user/${userId}`);
+            });
+
+            // Configuração do modal de edição de link
+            $('#editLinkModal').on('show.bs.modal', function(event) {
+                const button = $(event.relatedTarget);
+                const linkId = button.data('link');
+                const modal = $(this);
+                
+                modal.find('#edit_link_titulo').val(button.data('titulo'));
+                modal.find('#edit_link_url').val(button.data('url'));
+                modal.find('#edit_link_perfil').val(button.data('perfil'));
+                modal.find('#edit_link_classificacao').val(button.data('classificacao') || '');
+                modal.find('#edit_link_imagem').val(button.data('imagem_url') || '');
+                modal.find('form').attr('action', `/admin/update_link/${linkId}`);
+            });
+
+            // Configuração do modal de edição de perfil
+            $('#editProfileModal').on('show.bs.modal', function(event) {
+                const button = $(event.relatedTarget);
+                const profileId = button.data('id');
+                const modal = $(this);
+                
+                modal.find('#edit_profile_name').val(button.data('nome'));
+                modal.find('#edit_profile_slug').val(button.data('slug'));
+                modal.find('form').attr('action', `/admin/update_profile/${profileId}`);
+            });
+
+            // Gerar slug automático a partir do nome do perfil
+            $('#profile_name').on('input', function() {
+                const slug = $(this).val()
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/(^\-|\-$)/g, '');
+                
+                $('#profile_slug').val(slug);
+            });
+
+            // Confirmar exclusão em massa de usuários
+            $('#form-delete-multiple').on('submit', function(e) {
+                const checkedCount = $('.user-checkbox:checked').length;
+                if (checkedCount === 0) {
+                    e.preventDefault();
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Nenhum usuário selecionado',
+                        text: 'Selecione pelo menos um usuário para excluir.'
+                    });
+                    return false;
+                }
+                
+                return confirm(`Tem certeza que deseja excluir os ${checkedCount} usuários selecionados?`);
+            });
+
+            // Confirmar exclusão em massa de links
+            $('#form-delete-links').on('submit', function(e) {
+                const checkedCount = $('.link-checkbox:checked').length;
+                if (checkedCount === 0) {
+                    e.preventDefault();
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Nenhum link selecionado',
+                        text: 'Selecione pelo menos um link para excluir.'
+                    });
+                    return false;
+                }
+                
+                return confirm(`Tem certeza que deseja excluir os ${checkedCount} links selecionados?`);
+            });
+        });
+
+        // Toggle between URL and file inputs
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlRadio = document.getElementById('link_type_url');
+            const fileRadio = document.getElementById('link_type_file');
+            const urlContainer = document.getElementById('url_input_container');
+            const fileContainer = document.getElementById('file_input_container');
+            const urlInput = document.getElementById('link_url');
+            const fileSelect = document.getElementById('link_file');
+
+            function toggleInputs() {
+                if (urlRadio.checked) {
+                    urlContainer.style.display = 'block';
+                    fileContainer.style.display = 'none';
+                    urlInput.required = true;
+                    fileSelect.required = false;
+                } else {
+                    urlContainer.style.display = 'none';
+                    fileContainer.style.display = 'block';
+                    urlInput.required = false;
+                    fileSelect.required = true;
+                }
+            }
+
+            // Initial setup
+            toggleInputs();
+
+            // Add event listeners
+            urlRadio.addEventListener('change', toggleInputs);
+            fileRadio.addEventListener('change', toggleInputs);
+
+            // Form validation
+            document.querySelector('form[action="/admin/create_link"]').addEventListener('submit', function(e) {
+                if (urlRadio.checked && !urlInput.value) {
+                    e.preventDefault();
+                    alert('Por favor, preencha a URL ou selecione um arquivo.');
+                    return false;
+                }
+                if (fileRadio.checked && !fileSelect.value) {
+                    e.preventDefault();
+                    alert('Por favor, selecione um arquivo.');
+                    return false;
+                }
+            });
+        });
+    </script>
+{% endblock %}
+{% endblock %}
